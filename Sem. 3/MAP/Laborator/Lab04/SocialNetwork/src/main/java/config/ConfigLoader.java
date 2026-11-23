@@ -23,4 +23,22 @@ public final class ConfigLoader {
         }
         return properties;
     }
+
+    public static int readPageSize(Properties properties) {
+        String value = properties.getProperty("page.size", "5").trim();
+
+        int pageSize;
+        try {
+            pageSize = Integer.parseInt(value);
+        }
+        catch (NumberFormatException e) {
+            throw new IllegalArgumentException("page.size must be a positive integer.", e);
+        }
+
+        if (pageSize <= 0) {
+            throw new IllegalArgumentException("page.size must be a positive integer.");
+        }
+
+        return pageSize;
+    }
 }

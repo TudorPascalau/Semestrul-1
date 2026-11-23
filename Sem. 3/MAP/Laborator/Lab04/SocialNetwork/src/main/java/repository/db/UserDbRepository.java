@@ -1,8 +1,10 @@
 package repository.db;
 
 import domain.User;
-import repository.Repository;
+import repository.PagingRepository;
 import repository.RepositoryException;
+import util.paging.Page;
+import util.paging.Pageable;
 import validation.Validator;
 
 import java.sql.*;
@@ -13,7 +15,7 @@ import java.util.Optional;
 /**
  * Database repository for users.
  */
-public final class UserDbRepository implements Repository<Long, User> {
+public final class UserDbRepository implements PagingRepository<Long, User> {
     private final Validator<User> validator;
     private final String url;
     private final String user;
@@ -202,5 +204,64 @@ public final class UserDbRepository implements Repository<Long, User> {
                 resultSet.getLong("id"),
                 resultSet.getString("first_name"),
                 resultSet.getString("last_name"));
+    }
+
+    @Override
+    public Page<User> findAllOnPage(Pageable pageable) {
+        try (Connection connection = DriverManager.getConnection(url, user, password)) {
+            long totalNumberOfUsers = count(connection);
+
+            List<User> usersOnPage = new  ArrayList<>();
+            if(totalNumberOfUsers > 0) {
+                usersOnPage = findAllOnPage(connection, pageable);
+            }
+
+            return new Page<>(usersOnPage, totalNumberOfUsers);
+        }
+        catch (SQLException e) {
+            throw new RepositoryException("Could not read user page: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Reads the users on the requested page using the supplied connection.
+     * @param connection open database connection
+     * @param pageable page request
+     * @return users on the requested page, ordered by ID
+     * @throws SQLException if the query fails
+     */
+    private List<User> findAllOnPage(Connection connection, Pageable pageable)
+            throws SQLException {
+        String sql = "SELECT id, first_name, last_name FROM users ORDER BY id LIMIT ? OFFSET ?";
+        List<User> users = new ArrayList<>();
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, pageable.pageSize());
+            statement.setLong(2, pageable.offset());
+
+            try (ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    users.add(readUser(rows));
+                }
+            }
+        }
+
+        return users;
+    }
+
+    /**
+     * Counts all users using the supplied connection.
+     * @param connection open database connection
+     * @return total number of users
+     * @throws SQLException if the query fails
+     */
+    private long count(Connection connection) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM users";
+
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet rows = statement.executeQuery()) {
+            rows.next();
+            return rows.getLong(1);
+        }
     }
 }

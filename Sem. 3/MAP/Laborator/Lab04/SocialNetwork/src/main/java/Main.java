@@ -1,17 +1,19 @@
-import ui.UserInterface;
-import domain.User;
 import application.ApplicationInitializationException;
-import repository.RepositoryException;
 import config.ConfigLoader;
+import domain.User;
+import repository.RepositoryException;
 import repository.factory.RepositoryFactory;
+import service.CommunityAnalyzer;
 import service.ServiceException;
 import service.SocialNetworkService;
-import service.CommunityAnalyzer;
-import validation.UserValidator;
+import ui.UserInterface;
 import validation.FriendshipValidator;
+import validation.UserValidator;
 import validation.ValidationException;
 import validation.Validator;
+
 import java.io.IOException;
+import java.util.Properties;
 
 /**
  * Application entry point.
@@ -54,15 +56,16 @@ public final class Main {
 
             FriendshipValidator friendshipValidator = new FriendshipValidator();
 
-            RepositoryFactory factory = new RepositoryFactory(
-                    ConfigLoader.load("src/main/resources/config.properties"));
+            Properties properties = ConfigLoader.load("src/main/resources/config.properties");
+            int pageSize = ConfigLoader.readPageSize(properties);
+            RepositoryFactory factory = new RepositoryFactory(properties);
 
             SocialNetworkService service = new SocialNetworkService(
                     factory.createUserRepository(userValidator),
                     factory.createFriendshipRepository(friendshipValidator),
                     new CommunityAnalyzer());
 
-            return new UserInterface(service);
+            return new UserInterface(service, pageSize);
         }
         catch (IOException e) {
             throw new ApplicationInitializationException(

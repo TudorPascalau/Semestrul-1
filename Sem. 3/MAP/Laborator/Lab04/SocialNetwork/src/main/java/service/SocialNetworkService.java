@@ -1,8 +1,13 @@
 package service;
 
 import domain.*;
+import repository.PagingRepository;
 import repository.Repository;
 import repository.RepositoryException;
+import repository.db.FriendshipDbRepository;
+import repository.db.UserDbRepository;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -48,6 +53,14 @@ public class SocialNetworkService {
                 .max()
                 .orElse(0L) + 1;
     }
+
+    /**
+     * @return whether both configured repositories support pagination
+     * */
+    public boolean supportsPaging() {
+        return userRepository instanceof UserDbRepository && friendshipRepository instanceof FriendshipDbRepository;
+    }
+
     /**
      * Adds a valid new user.
      * @param firstName given name
@@ -132,6 +145,18 @@ public class SocialNetworkService {
      * @throws RepositoryException if storage fails
      */
     public Iterable<User> getUsers() { return userRepository.findAll(); }
+
+    /**
+     * @param pageable page request
+     * @return the requested page of users and the total user count
+     */
+    public Page<User> getUsersOnPage(Pageable pageable) {
+        if (userRepository instanceof PagingRepository<Long, User> pagingRepository) {
+            return pagingRepository.findAllOnPage(pageable);
+        }
+        throw new ServiceException("User pagination requires DATABASE.");
+    }
+
 
     /**
      * Finds users matching the supplied condition.
@@ -231,6 +256,30 @@ public class SocialNetworkService {
      * @throws RepositoryException if storage fails
      */
     public Iterable<Friendship> getFriendships() { return friendshipRepository.findAll(); }
+
+    /**
+     * @param pageable page request
+     * @return the requested page of friendships and the total friendship count
+     */
+    public Page<Friendship> getFriendshipsOnPage(Pageable pageable) {
+        if (friendshipRepository instanceof PagingRepository<FriendshipId, Friendship> pagingRepository) {
+            return pagingRepository.findAllOnPage(pageable);
+        }
+        throw new ServiceException("Friendship pagination requires DATABASE.");
+    }
+
+    /**
+     * @param userId ID of the user whose friends are requested
+     * @param pageable page request
+     * @return the requested page of friends and the total friend count
+     */
+    public Page<User> getFriendsOnPage(Long userId, Pageable pageable) {
+        if (friendshipRepository instanceof FriendshipDbRepository dbRepository) {
+            ensureUserExists(userId);
+            return dbRepository.findFriendsOnPage(userId, pageable);
+        }
+        throw new ServiceException("Friend pagination requires DATABASE.");
+    }
 
     private void validateLoadedRelationships() {
         stream(friendshipRepository.findAll()).flatMap(friendship -> java.util.stream.Stream.of(

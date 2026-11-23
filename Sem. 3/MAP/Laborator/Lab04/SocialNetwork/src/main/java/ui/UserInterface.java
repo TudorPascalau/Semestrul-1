@@ -7,6 +7,8 @@ import repository.RepositoryException;
 import service.ServiceException;
 import service.SocialNetworkService;
 import service.UserCriteria;
+import util.paging.Page;
+import util.paging.Pageable;
 import validation.ValidationException;
 
 import java.time.LocalDateTime;
@@ -14,6 +16,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Scanner;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -25,16 +28,25 @@ import static util.StreamHelper.stream;
 public class UserInterface {
     private final SocialNetworkService service;
     private final Scanner scanner;
+    private final int pageSize;
 
     /**
      * Creates a user interface using an already configured service.
      * @param service network operations
      * @throws IllegalArgumentException if the service is null
      */
-    public UserInterface(SocialNetworkService service) {
-        if (service == null) throw new IllegalArgumentException("Service cannot be null");
+    public UserInterface(SocialNetworkService service, int pageSize) {
+        if (service == null) {
+            throw new IllegalArgumentException("Service cannot be null");
+        }
+
+        if (pageSize <= 0) {
+            throw new IllegalArgumentException("Page size must be positive");
+        }
+
         this.service = service;
         this.scanner = new Scanner(System.in);
+        this.pageSize = pageSize;
     }
 
     /**
@@ -92,6 +104,9 @@ public class UserInterface {
                     case "13":
                         updateFriendship();
                         break;
+                    case "14":
+                        showFriends();
+                        break;
                     case "0":
                         running = false;
                         break;
@@ -136,8 +151,56 @@ public class UserInterface {
         System.out.println("11. Sort users");
         System.out.println("12. Update user");
         System.out.println("13. Update friendship date");
+        if (service.supportsPaging()) {
+            System.out.println("14. Show friends of a user");
+        }
         System.out.println("0. Exit");
         System.out.print("Option: ");
+    }
+
+    /**
+     * Displays pages and handles next/previous navigation.
+     * @param loadPage operation that retrieves the requested page
+     * @param <T> type of the displayed elements
+     */
+    private <T> void browsePages(Function<Pageable, Page<T>> loadPage) {
+        int pageNumber = 0;
+
+        while (true) {
+            Page<T> page = loadPage.apply(new Pageable(pageNumber, pageSize));
+            long total = page.totalNumberOfElements();
+
+            if (total == 0) {
+                System.out.println("No result. Page 0 of 0.");
+                return;
+            }
+
+            long totalPages = 1 + (total - 1) / pageSize;
+            if (pageNumber >= totalPages) {
+                pageNumber = (int) (totalPages - 1);
+                continue;
+            }
+
+            page.elementsOnPage().forEach(System.out::println);
+            System.out.printf("Page %d of %d%n", pageNumber + 1L, totalPages);
+
+            switch (readLine("N = Next, P = Previous, 0 = Meniu: ")) {
+                case "N", "n" -> {
+                    if (pageNumber + 1L < totalPages) {
+                        pageNumber++;
+                    }
+                }
+                case "P", "p" -> {
+                    if (pageNumber > 0) {
+                        pageNumber--;
+                    }
+                }
+                case "0" -> {
+                    return;
+                }
+                default -> System.out.println("Invalid option.");
+            }
+        }
     }
 
     /**
@@ -308,8 +371,26 @@ public class UserInterface {
     }
 
     private void showUsers() {
+        if (service.supportsPaging()) {
+            browsePages(service::getUsersOnPage);
+            return;
+        }
+
         List<User> users = stream(service.getUsers()).collect(Collectors.toList());
         displayUsers(users);
+    }
+
+    /**
+     * Reads a user ID and displays that user's friends page by page.
+     */
+    private void showFriends() {
+        if (!service.supportsPaging()) {
+            System.out.println("Friend pagination requires DATABASE.");
+            return;
+        }
+
+        Long userId = readId("User ID: ");
+        browsePages(pageable -> service.getFriendsOnPage(userId, pageable));
     }
 
     private void addFriendship() {
@@ -327,6 +408,11 @@ public class UserInterface {
     }
 
     private void showFriendships() {
+        if (service.supportsPaging()) {
+            browsePages(service::getFriendshipsOnPage);
+            return;
+        }
+
         List<Friendship> friendships = stream(service.getFriendships()).toList();
 
         if (friendships.isEmpty()) {
