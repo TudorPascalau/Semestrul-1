@@ -20,7 +20,7 @@ public record Pageable(int pageNumber, int pageSize) {
     /**
      * @return the number of elements to skip
      */
-    public long offset() {
-        return (long) pageNumber * pageSize;
+    public int offset() {
+        return pageNumber * pageSize;
     }
 }

@@ -209,7 +209,7 @@ public final class UserDbRepository implements PagingRepository<Long, User> {
     @Override
     public Page<User> findAllOnPage(Pageable pageable) {
         try (Connection connection = DriverManager.getConnection(url, user, password)) {
-            long totalNumberOfUsers = count(connection);
+            int totalNumberOfUsers = count(connection);
 
             List<User> usersOnPage = new  ArrayList<>();
             if(totalNumberOfUsers > 0) {
@@ -255,13 +255,13 @@ public final class UserDbRepository implements PagingRepository<Long, User> {
      * @return total number of users
      * @throws SQLException if the query fails
      */
-    private long count(Connection connection) throws SQLException {
+    private int count(Connection connection) throws SQLException {
         String sql = "SELECT COUNT(*) FROM users";
 
         try (PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet rows = statement.executeQuery()) {
             rows.next();
-            return rows.getLong(1);
+            return rows.getInt(1);
         }
     }
 }

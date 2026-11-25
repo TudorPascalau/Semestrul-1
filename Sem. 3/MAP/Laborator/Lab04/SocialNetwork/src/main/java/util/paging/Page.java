@@ -8,4 +8,4 @@ import java.util.List;
  * @param totalNumberOfElements number of matching elements across all pages
  * @param <E> element type
  */
-public record Page<E>(List<E> elementsOnPage, long totalNumberOfElements) {}
+public record Page<E>(List<E> elementsOnPage, int totalNumberOfElements) {}

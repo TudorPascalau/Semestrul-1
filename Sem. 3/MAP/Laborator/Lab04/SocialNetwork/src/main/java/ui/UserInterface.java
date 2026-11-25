@@ -168,16 +168,16 @@ public class UserInterface {
 
         while (true) {
             Page<T> page = loadPage.apply(new Pageable(pageNumber, pageSize));
-            long total = page.totalNumberOfElements();
+            int total = page.totalNumberOfElements();
 
             if (total == 0) {
-                System.out.println("No result. Page 0 of 0.");
+                System.out.println("No result.");
                 return;
             }
 
-            long totalPages = 1 + (total - 1) / pageSize;
+            int totalPages = 1 + (total - 1) / pageSize;
             if (pageNumber >= totalPages) {
-                pageNumber = (int) (totalPages - 1);
+                pageNumber = (totalPages - 1);
                 continue;
             }
 
@@ -186,7 +186,7 @@ public class UserInterface {
 
             switch (readLine("N = Next, P = Previous, 0 = Meniu: ")) {
                 case "N", "n" -> {
-                    if (pageNumber + 1L < totalPages) {
+                    if (pageNumber + 1 < totalPages) {
                         pageNumber++;
                     }
                 }

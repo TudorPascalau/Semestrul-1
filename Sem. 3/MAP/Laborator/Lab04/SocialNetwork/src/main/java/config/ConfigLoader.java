@@ -11,7 +11,7 @@ public final class ConfigLoader {
     private ConfigLoader() {}
 
     /**
-     * Reads application configuration using a buffered Reader.
+     * Reads application configuration.
      * @param fileName configuration file path, relative to the working directory
      * @return the loaded properties
      * @throws IOException if the configuration cannot be read
@@ -24,6 +24,12 @@ public final class ConfigLoader {
         return properties;
     }
 
+    /**
+     * Reads page size for application configuration
+     * @param properties app properties
+     * @return page size for database paging
+     * @throws IllegalArgumentException if the page number is not a positive integer
+     */
     public static int readPageSize(Properties properties) {
         String value = properties.getProperty("page.size", "5").trim();
 

@@ -198,7 +198,7 @@ public final class FriendshipDbRepository implements PagingRepository<Friendship
     @Override
     public Page<Friendship> findAllOnPage(Pageable pageable) {
         try (Connection connection = DriverManager.getConnection(url, user, password)) {
-            long totalNumberOfFriendships = count(connection);
+            int totalNumberOfFriendships = count(connection);
 
             List<Friendship> friendshipsOnPage = new ArrayList<>();
             if (totalNumberOfFriendships > 0) {
@@ -249,13 +249,13 @@ public final class FriendshipDbRepository implements PagingRepository<Friendship
      * @return total number of friendships
      * @throws SQLException if the query fails
      */
-    private long count(Connection connection) throws SQLException {
+    private int count(Connection connection) throws SQLException {
         String sql = "SELECT COUNT(*) FROM friendships";
 
         try (PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet rows = statement.executeQuery()) {
             rows.next();
-            return rows.getLong(1);
+            return rows.getInt(1);
         }
     }
 
@@ -273,7 +273,7 @@ public final class FriendshipDbRepository implements PagingRepository<Friendship
         }
 
         try (Connection connection = DriverManager.getConnection(url, user, password)) {
-            long totalNumberOfFriends = countFriends(connection, userId);
+            int totalNumberOfFriends = countFriends(connection, userId);
 
             List<User> friendsOnPage = List.of();
             if (pageable.offset() < totalNumberOfFriends) {
@@ -334,7 +334,7 @@ public final class FriendshipDbRepository implements PagingRepository<Friendship
      * @return the total number of friends
      * @throws SQLException if the query fails
      */
-    private long countFriends(Connection connection, Long userId) throws SQLException {
+    private int countFriends(Connection connection, Long userId) throws SQLException {
         String sql = "SELECT COUNT(*) FROM friendships WHERE id1 = ? OR id2 = ?";
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -343,7 +343,7 @@ public final class FriendshipDbRepository implements PagingRepository<Friendship
 
             try (ResultSet rows = statement.executeQuery()) {
                 rows.next();
-                return rows.getLong(1);
+                return rows.getInt(1);
             }
         }
     }
