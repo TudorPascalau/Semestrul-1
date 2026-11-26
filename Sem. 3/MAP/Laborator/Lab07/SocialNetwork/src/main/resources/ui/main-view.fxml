@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<SplitPane xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="ui.MainController"
+           prefWidth="960" prefHeight="570" dividerPositions="0.48">
+    <items>
+        <VBox spacing="8" style="-fx-padding: 12;">
+            <Label text="Utilizatori"/>
+            <TableView fx:id="usersTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="idColumn" text="ID" prefWidth="65" sortable="false"/>
+                    <TableColumn fx:id="firstNameColumn" text="Prenume" prefWidth="150" sortable="false"/>
+                    <TableColumn fx:id="lastNameColumn" text="Nume" prefWidth="150" sortable="false"/>
+                </columns>
+            </TableView>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Button fx:id="previousUsers" text="Înapoi" onAction="#onPreviousUsers"/>
+                <Label fx:id="usersPageLabel"/>
+                <Button fx:id="nextUsers" text="Înainte" onAction="#onNextUsers"/>
+            </HBox>
+            <HBox spacing="8">
+                <Button text="Adaugă" onAction="#onAdd"/>
+                <Button fx:id="editButton" text="Editează" onAction="#onEdit"/>
+                <Button fx:id="deleteButton" text="Șterge" onAction="#onDelete"/>
+            </HBox>
+        </VBox>
+
+        <VBox fx:id="detailsPane" spacing="8" style="-fx-padding: 12;">
+            <Label fx:id="currentUserLabel"/>
+            <Label text="Prieteni"/>
+            <ListView fx:id="friendsList" VBox.vgrow="ALWAYS"/>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Button fx:id="previousFriends" text="Înapoi" onAction="#onPreviousFriends"/>
+                <Label fx:id="friendsPageLabel"/>
+                <Button fx:id="nextFriends" text="Înainte" onAction="#onNextFriends"/>
+            </HBox>
+
+            <Label text="Cereri primite"/>
+            <ListView fx:id="requestsList" VBox.vgrow="ALWAYS"/>
+            <HBox spacing="8">
+                <Button fx:id="approveButton" text="Acceptă" onAction="#onApprove"/>
+                <Button fx:id="rejectButton" text="Respinge" onAction="#onReject"/>
+            </HBox>
+
+            <HBox spacing="8">
+                <TextField fx:id="recipientId" promptText="ID destinatar" HBox.hgrow="ALWAYS"/>
+                <Button text="Trimite cerere" onAction="#onSend"/>
+            </HBox>
+        </VBox>
+    </items>
+</SplitPane>
