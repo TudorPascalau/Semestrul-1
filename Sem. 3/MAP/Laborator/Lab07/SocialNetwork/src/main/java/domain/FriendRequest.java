@@ -41,3 +41,4 @@ public final class FriendRequest extends Entity<Long> {
     /** @return time when the request was sent */
     public LocalDateTime getDate() { return date; }
 }
+

@@ -6,3 +6,4 @@ public enum FriendRequestStatus {
     APPROVED,
     REJECTED
 }
+
