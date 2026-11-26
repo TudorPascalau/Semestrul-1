@@ -1,8 +1,13 @@
 package util.observer;
 
-/** Receives notifications after successful changes to the network. */
+/**
+ * Receives change notifications from an Observable after successful network modifications.
+ * Implementations decide which data to reload or display when notified.
+ */
 @FunctionalInterface
 public interface Observer {
-    /** Refreshes the observer's view of the network. */
+    /**
+     * Handles a change notification.
+     */
     void update();
 }

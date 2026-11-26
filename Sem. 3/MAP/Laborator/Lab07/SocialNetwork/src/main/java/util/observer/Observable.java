@@ -1,13 +1,24 @@
 package util.observer;
 
-/** Allows observers to subscribe to changes in the network. */
+/**
+ * Publishes network changes to registered Observers
+ */
 public interface Observable {
-    /** Registers an observer. */
+
+    /**
+     * Registers an observer to receive future change notifications.
+     * @param observer subscriber to register
+     */
     void addObserver(Observer observer);
 
-    /** Unregisters an observer. */
+    /**
+     * Removes an observer's registration for future change notifications.
+     * @param observer subscriber to unregister
+     */
     void removeObserver(Observer observer);
 
-    /** Notifies all registered observers. */
+    /**
+     * Notifies registered observers by calling update
+     */
     void notifyObservers();
 }

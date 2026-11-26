@@ -24,7 +24,11 @@ import java.util.Properties;
 /** Starts the JavaFX social network and injects its service into the main controller. */
 public class StartApplication extends Application {
 
-    /** Loads configuration, creates repositories and opens the main view. */
+    /**
+     * Loads configuration, creates repositories and opens the main view.
+     * Unregisters the main controller from the service when the window is hidden.
+     * @param stage primary JavaFX window
+     */
     @Override
     public void start(Stage stage) {
         try {

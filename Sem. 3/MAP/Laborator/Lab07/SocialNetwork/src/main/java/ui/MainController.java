@@ -28,7 +28,7 @@ import java.io.IOException;
 import java.time.format.DateTimeFormatter;
 import java.util.Objects;
 
-/** Shows paged users, their friends and received friend requests. */
+/** Shows paged users, their friends and received friend requests and observes service changes. */
 public final class MainController implements Observer {
     private static final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
@@ -111,7 +111,11 @@ public final class MainController implements Observer {
         });
     }
 
-    /** Injects the service and loads the first user page. */
+    /**
+     * Loads the initial view and registers this controller as an observer of the service.
+     * @param service service that supplies data and publishes network changes
+     * @param pageSize number of entries per user or friend page
+     */
     public void setService(SocialNetworkService service, int pageSize) {
         this.service = service;
         this.pageSize = pageSize;
@@ -119,7 +123,10 @@ public final class MainController implements Observer {
         service.addObserver(this);
     }
 
-    /** Refreshes the displayed data after a successful service modification. */
+    /**
+     * Handles a service notification by reloading the current user page and the selected user's
+     * friends and received requests if the selection is still available.
+     */
     @Override
     public void update() {
         runAction(this::refresh);
@@ -202,41 +209,48 @@ public final class MainController implements Observer {
     }
 
     /** Loads the previous page of users. */
-    @FXML private void onPreviousUsers() {
+    @FXML
+    private void onPreviousUsers() {
         usersPage--;
         runAction(this::refresh);
     }
 
     /** Loads the next page of users. */
-    @FXML private void onNextUsers() {
+    @FXML
+    private void onNextUsers() {
         usersPage++;
         runAction(this::refresh);
     }
 
     /** Loads the previous page of friends. */
-    @FXML private void onPreviousFriends() {
+    @FXML
+    private void onPreviousFriends() {
         friendsPage--;
         runAction(this::refreshDetails);
     }
 
     /** Loads the next page of friends. */
-    @FXML private void onNextFriends() {
+    @FXML
+    private void onNextFriends() {
         friendsPage++;
         runAction(this::refreshDetails);
     }
 
     /** Opens an empty user form. */
-    @FXML private void onAdd() {
+    @FXML
+    private void onAdd() {
         openUserForm(null);
     }
 
     /** Opens the form for the selected user. */
-    @FXML private void onEdit() {
+    @FXML
+    private void onEdit() {
         runAction(() -> openUserForm(requireCurrentUser()));
     }
 
     /** Deletes the selected user after confirmation. */
-    @FXML private void onDelete() {
+    @FXML
+    private void onDelete() {
         runAction(() -> {
             User current = requireCurrentUser();
             if (MessageAlert.confirm(window(), "Ștergere utilizator",
@@ -247,7 +261,8 @@ public final class MainController implements Observer {
     }
 
     /** Sends an invitation from the selected user to the entered recipient ID. */
-    @FXML private void onSend() {
+    @FXML
+    private void onSend() {
         runAction(() -> {
             long toId;
             try {
@@ -265,12 +280,14 @@ public final class MainController implements Observer {
     }
 
     /** Approves the selected incoming request. */
-    @FXML private void onApprove() {
+    @FXML
+    private void onApprove() {
         answer(FriendRequestStatus.APPROVED);
     }
 
     /** Rejects the selected incoming request. */
-    @FXML private void onReject() {
+    @FXML
+    private void onReject() {
         answer(FriendRequestStatus.REJECTED);
     }
 
