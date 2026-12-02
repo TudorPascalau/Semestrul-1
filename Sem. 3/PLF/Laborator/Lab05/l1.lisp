@@ -9,10 +9,10 @@
 	)
 )
 ;; Exemple testare
-;(lista-liniara-p '())
-;(lista-liniara-p '(a 2 c))
-;(lista-liniara-p '(a (b c) d))
-;(lista-liniara-p '(a () b))
+;(lista-liniara '())
+;(lista-liniara '(a 2 c))
+;(lista-liniara '(a (b c) d))
+;(lista-liniara '(a () b))
 
 ;; Functie care substituie prima aparitie a unui element intr-o lista data
 ;; subst-prim(l: list, vechi: el, nou: el) -> list
@@ -28,11 +28,11 @@
 )
 
 ;; Exemple testare
-;(substituie-prima '(a b a c) 'a 'x)
-;(substituie-prima '(a b b c) 'b 'x)
-;(substituie-prima '(a b c) 'z 'x)
-;(substituie-prima '() 'a 'x)
-;(substituie-prima '((a b) c) '(a b) 'x)
+;(subst-prim '(a b a c) 'a 'x)
+;(subst-prim '(a b b c) 'b 'x)
+;(subst-prim '(a b c) 'z 'x)
+;(subst-prim '() 'a 'x)
+;(subst-prim '((a b) c) '(a b) 'x)
 
 ;; Urmareste ultimul element al listei pana ajunge la un atom.
 ;; ultimul-atom(l: list) -> atom
