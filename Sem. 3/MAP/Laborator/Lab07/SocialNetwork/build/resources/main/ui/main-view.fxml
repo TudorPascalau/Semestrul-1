@@ -6,49 +6,56 @@
 <SplitPane xmlns="http://javafx.com/javafx/21"
            xmlns:fx="http://javafx.com/fxml/1"
            fx:controller="ui.MainController"
+           stylesheets="@style.css"
            prefWidth="960" prefHeight="570" dividerPositions="0.48">
     <items>
-        <VBox spacing="8" style="-fx-padding: 12;">
-            <Label text="Utilizatori"/>
+        <VBox spacing="8" styleClass="content-pane">
+            <Label text="Users" styleClass="section-title"/>
             <TableView fx:id="usersTable" VBox.vgrow="ALWAYS">
+                <placeholder>
+                    <Label text="No users to display" styleClass="muted"/>
+                </placeholder>
                 <columns>
                     <TableColumn fx:id="idColumn" text="ID" prefWidth="65" sortable="false"/>
-                    <TableColumn fx:id="firstNameColumn" text="Prenume" prefWidth="150" sortable="false"/>
-                    <TableColumn fx:id="lastNameColumn" text="Nume" prefWidth="150" sortable="false"/>
+                    <TableColumn fx:id="firstNameColumn" text="First name" prefWidth="150" sortable="false"/>
+                    <TableColumn fx:id="lastNameColumn" text="Last name" prefWidth="150" sortable="false"/>
                 </columns>
             </TableView>
             <HBox spacing="8" alignment="CENTER_LEFT">
-                <Button fx:id="previousUsers" text="Înapoi" onAction="#onPreviousUsers"/>
-                <Label fx:id="usersPageLabel"/>
-                <Button fx:id="nextUsers" text="Înainte" onAction="#onNextUsers"/>
+                <Button fx:id="previousUsers" text="Previous" onAction="#onPreviousUsers"/>
+                <Label fx:id="usersPageLabel" styleClass="muted"/>
+                <Button fx:id="nextUsers" text="Next" onAction="#onNextUsers"/>
             </HBox>
             <HBox spacing="8">
-                <Button text="Adaugă" onAction="#onAdd"/>
-                <Button fx:id="editButton" text="Editează" onAction="#onEdit"/>
-                <Button fx:id="deleteButton" text="Șterge" onAction="#onDelete"/>
+                <Button text="Add" styleClass="primary" onAction="#onAdd"/>
+                <Button fx:id="editButton" text="Edit" onAction="#onEdit"/>
+                <Button fx:id="deleteButton" text="Delete" styleClass="danger" onAction="#onDelete"/>
             </HBox>
         </VBox>
 
-        <VBox fx:id="detailsPane" spacing="8" style="-fx-padding: 12;">
-            <Label fx:id="currentUserLabel"/>
-            <Label text="Prieteni"/>
+        <VBox fx:id="detailsPane" spacing="8" styleClass="content-pane">
+            <Label fx:id="currentUserLabel" styleClass="section-title"/>
+            <Label text="Friends" styleClass="subsection-title"/>
             <ListView fx:id="friendsList" VBox.vgrow="ALWAYS"/>
             <HBox spacing="8" alignment="CENTER_LEFT">
-                <Button fx:id="previousFriends" text="Înapoi" onAction="#onPreviousFriends"/>
-                <Label fx:id="friendsPageLabel"/>
-                <Button fx:id="nextFriends" text="Înainte" onAction="#onNextFriends"/>
+                <Button fx:id="previousFriends" text="Previous" onAction="#onPreviousFriends"/>
+                <Label fx:id="friendsPageLabel" styleClass="muted"/>
+                <Button fx:id="nextFriends" text="Next" onAction="#onNextFriends"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="removeFriendButton" text="Remove friend" styleClass="danger"
+                        onAction="#onRemoveFriend"/>
             </HBox>
 
-            <Label text="Cereri primite"/>
+            <Label text="Received friend requests" styleClass="subsection-title"/>
             <ListView fx:id="requestsList" VBox.vgrow="ALWAYS"/>
             <HBox spacing="8">
-                <Button fx:id="approveButton" text="Acceptă" onAction="#onApprove"/>
-                <Button fx:id="rejectButton" text="Respinge" onAction="#onReject"/>
+                <Button fx:id="approveButton" text="Accept" onAction="#onApprove"/>
+                <Button fx:id="rejectButton" text="Reject" styleClass="danger" onAction="#onReject"/>
             </HBox>
 
             <HBox spacing="8">
-                <TextField fx:id="recipientId" promptText="ID destinatar" HBox.hgrow="ALWAYS"/>
-                <Button text="Trimite cerere" onAction="#onSend"/>
+                <TextField fx:id="recipientId" promptText="Recipient ID" HBox.hgrow="ALWAYS"/>
+                <Button text="Send request" styleClass="primary" onAction="#onSend"/>
             </HBox>
         </VBox>
     </items>

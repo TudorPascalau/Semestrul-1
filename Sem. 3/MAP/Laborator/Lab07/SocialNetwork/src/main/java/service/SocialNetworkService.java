@@ -1,10 +1,10 @@
 package service;
 
 import domain.*;
+import repository.FriendRequestRepository;
 import repository.PagingRepository;
 import repository.Repository;
 import repository.RepositoryException;
-import repository.db.FriendRequestDbRepository;
 import repository.db.FriendshipDbRepository;
 import repository.db.UserDbRepository;
 import util.observer.Observable;
@@ -31,7 +31,7 @@ public class SocialNetworkService implements Observable {
     private final CommunityAnalyzer communityAnalyzer;
     private long nextUserId;
 
-    private final FriendRequestDbRepository friendRequestRepository;
+    private final FriendRequestRepository friendRequestRepository;
     private final List<Observer> observers = new ArrayList<>();
 
     /**
@@ -47,7 +47,7 @@ public class SocialNetworkService implements Observable {
     public SocialNetworkService(Repository<Long, User> userRepository,
             Repository<FriendshipId, Friendship> friendshipRepository,
             CommunityAnalyzer communityAnalyzer,
-            FriendRequestDbRepository friendRequestRepository) {
+            FriendRequestRepository friendRequestRepository) {
         if (userRepository == null || friendshipRepository == null || communityAnalyzer == null || friendRequestRepository == null) {
             throw new IllegalArgumentException("Service dependencies cannot be null");
         }
@@ -114,7 +114,8 @@ public class SocialNetworkService implements Observable {
     }
 
     /**
-     * Removes the user and all incident friendships. Rollback is attempted on persistence failure.
+     * Removes the user, incident friendships and sent or received requests.
+     * Rollback is attempted on persistence failure.
      * @param id user ID
      * @throws IllegalArgumentException if id is null
      * @throws ServiceException if the user does not exist
@@ -132,30 +133,36 @@ public class SocialNetworkService implements Observable {
 
         List<Friendship> incidentFriendships = incidentFriendships(id).toList();
 
-        List<Friendship> removed = new ArrayList<>();
+        List<FriendRequest> incidentRequests = stream(friendRequestRepository.findAll())
+                .filter(request -> request.getFrom() == id || request.getTo() == id)
+                .toList();
+        List<Runnable> restoreActions = new ArrayList<>();
 
         try {
-            incidentFriendships.forEach(friendship -> {
-                friendshipRepository.delete(friendship.getId());
+            for (FriendRequest request : incidentRequests) {
+                friendRequestRepository.delete(request.getId()).ifPresent(removed ->
+                        restoreActions.add(() -> friendRequestRepository.save(removed)));
+            }
+            for (Friendship friendship : incidentFriendships) {
+                friendshipRepository.delete(friendship.getId()).ifPresent(removed ->
+                        restoreActions.add(() -> friendshipRepository.save(removed)));
+            }
 
-                // Track only deletions that completed successfully.
-                removed.add(friendship);
-            });
-
-            userRepository.delete(id);
+            userRepository.delete(id).orElseThrow(() ->
+                    new ServiceException("User with id " + id + " not found"));
         }
-        catch (RepositoryException e) {
-            removed.forEach(friendship -> {
+        catch (RepositoryException | ServiceException e) {
+            for (Runnable restore : restoreActions.reversed()) {
                 try {
-                    friendshipRepository.save(friendship);
+                    restore.run();
                 }
                 catch (RepositoryException recoveryError) {
                     e.addSuppressed(recoveryError);
                 }
-            });
+            }
 
             if (e.getSuppressed().length > 0) {
-                throw new RepositoryException("Removal failed and rollback was incomplete; inspect both files", e);
+                throw new RepositoryException("Removal failed and rollback was incomplete; inspect the stored data.", e);
             }
 
             throw e;
@@ -219,9 +226,13 @@ public class SocialNetworkService implements Observable {
                         || friendship.getSecondUserId().equals(userId));
     }
 
-    private void ensureUserExists(Long id) {
-        userRepository.findOne(id).orElseThrow(() ->
+    private User findExistingUser(Long id) {
+        return userRepository.findOne(id).orElseThrow(() ->
                 new ServiceException("User with id " + id + " not found"));
+    }
+
+    private void ensureUserExists(Long id) {
+        findExistingUser(id);
     }
 
     /**
@@ -312,9 +323,29 @@ public class SocialNetworkService implements Observable {
         throw new ServiceException("Friend pagination requires DATABASE.");
     }
 
+    /**
+     * @param userId ID of the user whose friends are requested
+     * @return all friends ordered by user ID
+     */
+    public List<User> getFriends(Long userId) {
+        ensureUserExists(userId);
+        return incidentFriendships(userId)
+                .map(friendship -> friendship.getFirstUserId().equals(userId)
+                        ? friendship.getSecondUserId() : friendship.getFirstUserId())
+                .map(this::findExistingUser)
+                .sorted(Comparator.comparing(User::getId))
+                .toList();
+    }
+
     private void validateLoadedRelationships() {
         stream(friendshipRepository.findAll()).flatMap(friendship -> java.util.stream.Stream.of(
                         friendship.getFirstUserId(), friendship.getSecondUserId())).forEach(this::ensureUserExists);
+        if (!(userRepository instanceof UserDbRepository)) {
+            for (FriendRequest request : friendRequestRepository.findAll()) {
+                ensureUserExists(request.getFrom());
+                ensureUserExists(request.getTo());
+            }
+        }
     }
 
     private FriendshipGraph buildFriendshipGraph() {
@@ -409,8 +440,11 @@ public class SocialNetworkService implements Observable {
             throw new ServiceException("There is already a pending request between these users.");
         }
 
-        friendRequestRepository.save(
-                new FriendRequest(0L, fromId, toId, FriendRequestStatus.PENDING, LocalDateTime.now()));
+        FriendRequest request = new FriendRequest(0L, fromId, toId,
+                FriendRequestStatus.PENDING, LocalDateTime.now());
+        if (friendRequestRepository.save(request).isPresent()) {
+            throw new RepositoryException("Could not save friend request.");
+        }
         notifyObservers();
     }
 

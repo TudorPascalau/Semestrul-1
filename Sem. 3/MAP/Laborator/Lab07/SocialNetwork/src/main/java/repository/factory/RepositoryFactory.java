@@ -3,6 +3,8 @@ package repository.factory;
 import domain.Friendship;
 import domain.FriendshipId;
 import domain.User;
+import repository.FriendRequestRepository;
+import repository.LocalFriendRequestRepository;
 import repository.Repository;
 import repository.RepositoryException;
 import repository.RepositoryType;
@@ -10,6 +12,7 @@ import repository.InMemoryRepository;
 import repository.db.FriendRequestDbRepository;
 import repository.file.UserFileRepository;
 import repository.file.FriendshipFileRepository;
+import repository.file.FriendRequestFileRepository;
 import repository.db.UserDbRepository;
 import repository.db.FriendshipDbRepository;
 import validation.Validator;
@@ -19,7 +22,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.function.Function;
 
-/** Creates user and friendship repositories for the configured persistence backend. */
+/** Creates repositories for the configured persistence backend. */
 public final class RepositoryFactory {
     private final Properties properties;
     private final RepositoryType type;
@@ -55,6 +58,7 @@ public final class RepositoryFactory {
         if (type == RepositoryType.FILE) {
             required("repository.users.file");
             required("repository.friendships.file");
+            required("repository.friendrequests.file");
         }
         else if (type == RepositoryType.DATABASE) {
             required("db.url");
@@ -144,14 +148,21 @@ public final class RepositoryFactory {
     }
 
     /**
-     * Creates the JDBC repository for friend requests.
-     * */
-    public FriendRequestDbRepository createFriendRequestRepository() {
-        if (type != RepositoryType.DATABASE) {
-            throw new IllegalArgumentException("Lab 7 requires repository.type=DATABASE.");
-        }
-
-        return new FriendRequestDbRepository(
-                required("db.url"), required("db.user"), required("db.password"));
+     * Creates request storage for the configured backend.
+     * @param friendships the same friendship repository used by the service for local storage
+     * @return the configured repository for friend requests
+     */
+    public FriendRequestRepository createFriendRequestRepository(
+            Repository<FriendshipId, Friendship> friendships) {
+        return switch (type) {
+            case MEMORY -> new LocalFriendRequestRepository(
+                    new InMemoryRepository<>(LocalFriendRequestRepository::validateStoredRequest),
+                    friendships);
+            case FILE -> new LocalFriendRequestRepository(
+                    new FriendRequestFileRepository(required("repository.friendrequests.file")),
+                    friendships);
+            case DATABASE -> new FriendRequestDbRepository(
+                    required("db.url"), required("db.user"), required("db.password"));
+        };
     }
 }

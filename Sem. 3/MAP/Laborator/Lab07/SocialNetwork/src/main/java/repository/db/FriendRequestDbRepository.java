@@ -2,7 +2,7 @@ package repository.db;
 
 import domain.FriendRequest;
 import domain.FriendRequestStatus;
-import repository.Repository;
+import repository.FriendRequestRepository;
 import repository.RepositoryException;
 
 import java.sql.Connection;
@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 /** Stores friend requests in PostgreSQL. */
-public final class FriendRequestDbRepository implements Repository<Long, FriendRequest> {
+public final class FriendRequestDbRepository implements FriendRequestRepository {
 
     private static final String COLUMNS = "id, from_id, to_id, status, date";
 
@@ -93,6 +93,7 @@ public final class FriendRequestDbRepository implements Repository<Long, FriendR
      * @return the received requests, or an empty list if there are none
      * @throws RepositoryException if the database query fails
      */
+    @Override
     public List<FriendRequest> findReceived(long userId) {
         String sql = "SELECT " + COLUMNS + " FROM friend_requests WHERE to_id = ? ORDER BY id DESC";
         List<FriendRequest> requests = new ArrayList<>();
@@ -227,6 +228,7 @@ public final class FriendRequestDbRepository implements Repository<Long, FriendR
      * @return {@code true} if a pending request exists between the specified users
      * @throws RepositoryException if the database query fails
      */
+    @Override
     public boolean hasPendingBetween(long firstId, long secondId) {
         String sql = """
                 SELECT 1 FROM friend_requests
@@ -261,6 +263,7 @@ public final class FriendRequestDbRepository implements Repository<Long, FriendR
      * @throws IllegalArgumentException if the status is neither approved nor rejected
      * @throws RepositoryException if the database operation fails
      */
+    @Override
     public boolean respond(long requestId, long recipientId, FriendRequestStatus status) {
         if (status != FriendRequestStatus.APPROVED && status != FriendRequestStatus.REJECTED) {
             throw new IllegalArgumentException("The response must be APPROVED or REJECTED.");

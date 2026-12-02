@@ -10,7 +10,7 @@ public final class FriendRequest extends Entity<Long> {
     private final LocalDateTime date;
 
     /**
-     * Creates a friend request. A new invitation may use zero until JDBC assigns its ID.
+     * Creates a friend request. A new invitation may use zero until storage assigns its ID.
      * @param id request ID
      * @param from sender's user ID
      * @param to recipient's user ID
