@@ -44,7 +44,7 @@ public final class UserFormController {
         } catch (ValidationException | RepositoryException | ServiceException
                  | IllegalArgumentException e) {
             MessageAlert.error(firstNameField.getScene().getWindow(),
-                    "Salvare nereușită", e.getMessage());
+                    "Could not save the user", e.getMessage());
         }
     }
 

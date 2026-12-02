@@ -6,13 +6,14 @@
 <VBox xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="ui.UserFormController"
-      spacing="8" prefWidth="320" style="-fx-padding: 12;">
-    <Label text="Prenume"/>
+      stylesheets="@style.css"
+      spacing="8" prefWidth="320" styleClass="content-pane">
+    <Label text="First name" styleClass="muted"/>
     <TextField fx:id="firstNameField"/>
-    <Label text="Nume"/>
+    <Label text="Last name" styleClass="muted"/>
     <TextField fx:id="lastNameField"/>
     <HBox spacing="8" alignment="CENTER_RIGHT">
-        <Button text="Renunță" cancelButton="true" onAction="#onCancel"/>
-        <Button text="Salvează" defaultButton="true" onAction="#onSave"/>
+        <Button text="Cancel" cancelButton="true" onAction="#onCancel"/>
+        <Button text="Save" defaultButton="true" onAction="#onSave"/>
     </HBox>
 </VBox>

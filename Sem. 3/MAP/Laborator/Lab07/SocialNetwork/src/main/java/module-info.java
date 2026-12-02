@@ -6,4 +6,5 @@ module socialnetwork {
 
     exports application to javafx.graphics;
     opens ui to javafx.fxml;
+    opens domain to javafx.base;
 }

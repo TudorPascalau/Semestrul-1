@@ -3,15 +3,11 @@ package ui;
 import domain.FriendRequest;
 import domain.FriendRequestStatus;
 import domain.User;
-import javafx.beans.binding.Bindings;
-import javafx.beans.property.ReadOnlyObjectWrapper;
-import javafx.beans.property.ReadOnlyStringWrapper;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -26,12 +22,14 @@ import validation.ValidationException;
 
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
-import java.util.Objects;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
 
-/** Shows paged users, their friends and received friend requests and observes service changes. */
+/** Shows users, their friends and received friend requests and observes service changes. */
 public final class MainController implements Observer {
     private static final DateTimeFormatter DATE_FORMAT =
-            DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+            DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm", Locale.ENGLISH);
 
     @FXML private TableView<User> usersTable;
     @FXML private TableColumn<User, Long> idColumn;
@@ -49,14 +47,11 @@ public final class MainController implements Observer {
     @FXML private Label friendsPageLabel;
     @FXML private Button previousFriends;
     @FXML private Button nextFriends;
+    @FXML private Button removeFriendButton;
     @FXML private ListView<FriendRequest> requestsList;
     @FXML private Button approveButton;
     @FXML private Button rejectButton;
     @FXML private TextField recipientId;
-
-    private final ObservableList<User> users = FXCollections.observableArrayList();
-    private final ObservableList<User> friends = FXCollections.observableArrayList();
-    private final ObservableList<FriendRequest> requests = FXCollections.observableArrayList();
 
     private SocialNetworkService service;
     private int pageSize;
@@ -67,48 +62,65 @@ public final class MainController implements Observer {
     /** Connects controls to their models and installs the selection listener. */
     @FXML
     private void initialize() {
-        usersTable.setItems(users);
-        friendsList.setItems(friends);
-        requestsList.setItems(requests);
-
-        idColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getId()));
-        firstNameColumn.setCellValueFactory(cell ->
-                new ReadOnlyStringWrapper(cell.getValue().getFirstName()));
-        lastNameColumn.setCellValueFactory(cell ->
-                new ReadOnlyStringWrapper(cell.getValue().getLastName()));
+        idColumn.setCellValueFactory(new PropertyValueFactory<>("id"));
+        firstNameColumn.setCellValueFactory(new PropertyValueFactory<>("firstName"));
+        lastNameColumn.setCellValueFactory(new PropertyValueFactory<>("lastName"));
 
         requestsList.setCellFactory(list -> new ListCell<>() {
-            /** Displays the sender ID, status and sending time. */
             @Override
             protected void updateItem(FriendRequest request, boolean empty) {
                 super.updateItem(request, empty);
-                setText(empty || request == null ? null
-                        : "#" + request.getId() + " · De la #" + request.getFrom()
-                        + " · " + request.getStatus() + " · "
-                        + request.getDate().format(DATE_FORMAT));
+                setText(empty ? null : formatRequest(request));
             }
         });
 
         var selectedUser = usersTable.getSelectionModel().selectedItemProperty();
-        detailsPane.disableProperty().bind(selectedUser.isNull());
-        editButton.disableProperty().bind(selectedUser.isNull());
-        deleteButton.disableProperty().bind(selectedUser.isNull());
-
-        var selectedRequest = requestsList.getSelectionModel().selectedItemProperty();
-        var cannotAnswer = Bindings.createBooleanBinding(() -> {
-            FriendRequest request = selectedRequest.get();
-            return request == null || request.getStatus() != FriendRequestStatus.PENDING;
-        }, selectedRequest);
-        approveButton.disableProperty().bind(cannotAnswer);
-        rejectButton.disableProperty().bind(cannotAnswer);
+        var noUserSelected = selectedUser.isNull();
+        detailsPane.disableProperty().bind(noUserSelected);
+        editButton.disableProperty().bind(noUserSelected);
+        deleteButton.disableProperty().bind(noUserSelected);
+        removeFriendButton.disableProperty().bind(
+                friendsList.getSelectionModel().selectedItemProperty().isNull());
 
         selectedUser.addListener((observable, oldUser, newUser) -> {
-            if (!refreshingUsers) {
-                friendsPage = 0;
-                recipientId.clear();
-                runAction(this::refreshDetails);
-            }
+            onSelectedUserChanged(newUser);
         });
+
+        setRequestButtons(null);
+
+        var selectedRequest = requestsList.getSelectionModel().selectedItemProperty();
+
+        selectedRequest.addListener(
+                (observable, oldRequest, newRequest) -> {
+            setRequestButtons(newRequest);
+        });
+
+    }
+
+    /** Enables answers only for a pending request. */
+    private void setRequestButtons(FriendRequest request) {
+        boolean disabled = request == null || request.getStatus() != FriendRequestStatus.PENDING;
+        approveButton.setDisable(disabled);
+        rejectButton.setDisable(disabled);
+    }
+
+    /** Resets friend page for a new selected user. */
+    private void onSelectedUserChanged(User newUser) {
+        if (refreshingUsers) {
+            return;
+        }
+
+        friendsPage = 0;
+        recipientId.clear();
+        runAction(() -> loadDetails(newUser));
+    }
+
+    private String formatRequest(FriendRequest request) {
+        return "#%s · From #%s · %s · %s".formatted(
+                request.getId(),
+                request.getFrom(),
+                request.getStatus(),
+                request.getDate().format(DATE_FORMAT));
     }
 
     /**
@@ -119,7 +131,7 @@ public final class MainController implements Observer {
     public void setService(SocialNetworkService service, int pageSize) {
         this.service = service;
         this.pageSize = pageSize;
-        refresh();
+        loadUsers(usersPage);
         service.addObserver(this);
     }
 
@@ -129,78 +141,127 @@ public final class MainController implements Observer {
      */
     @Override
     public void update() {
-        runAction(this::refresh);
+        runAction(() -> loadUsers(usersPage));
     }
 
-    /** Reloads the current user page and restores the selected user if still visible. */
-    private void refresh() {
-        User selected = usersTable.getSelectionModel().getSelectedItem();
-        Long selectedId = selected == null ? null : selected.getId();
+    /** Loads users and restores the selected user if still visible.
+     * @param pageNumber zero-based index of the requested users page
+     * @throws IllegalArgumentException if the requested page index is negative
+     * @throws RepositoryException if the users or their details cannot be read
+     * @throws ServiceException if the service cannot provide paginated users
+     *         or the selected user's details
+     */
+    private void loadUsers(int pageNumber) {
+        List<User> users;
+        if (service.supportsPaging()) {
+            Page<User> page = service.getUsersOnPage(new Pageable(pageNumber, pageSize));
+            int totalPages = pageCount(page.totalNumberOfElements());
 
-        Page<User> page = service.getUsersOnPage(new Pageable(usersPage, pageSize));
-        int totalPages = pageCount(page.totalNumberOfElements());
-        if (usersPage >= totalPages) {
-            usersPage = totalPages - 1;
-            page = service.getUsersOnPage(new Pageable(usersPage, pageSize));
+            if (pageNumber >= totalPages) {
+                pageNumber = totalPages - 1;
+                page = service.getUsersOnPage(new Pageable(pageNumber, pageSize));
+            }
+            usersPage = pageNumber;
+            users = page.elementsOnPage();
+            usersPageLabel.setText("Page " + (usersPage + 1) + " of " + totalPages);
+            previousUsers.setDisable(usersPage == 0);
+            nextUsers.setDisable(usersPage + 1 >= totalPages);
+        } else {
+            usersPage = 0;
+            users = service.getSortedUsers(Comparator.comparing(User::getId));
+            usersPageLabel.setText("All users");
+            previousUsers.setDisable(true);
+            nextUsers.setDisable(true);
         }
 
+        var selection = usersTable.getSelectionModel();
+        User selected = selection.getSelectedItem();
+
+        // Reload the details once, after restoring the selection.
         refreshingUsers = true;
         try {
-            usersTable.getSelectionModel().clearSelection();
-            users.setAll(page.elementsOnPage());
-            for (User user : users) {
-                if (Objects.equals(user.getId(), selectedId)) {
-                    usersTable.getSelectionModel().select(user);
-                    break;
-                }
+            selection.clearSelection();
+            usersTable.getItems().setAll(users);
+
+            int selectedIndex = selected == null ? -1 : usersTable.getItems().indexOf(selected);
+            if (selectedIndex >= 0) {
+                selection.select(selectedIndex);
             }
-        } finally {
+        }
+        finally {
             refreshingUsers = false;
         }
 
-        usersPageLabel.setText("Pagina " + (usersPage + 1) + " din " + totalPages);
-        previousUsers.setDisable(usersPage == 0);
-        nextUsers.setDisable(usersPage + 1 >= totalPages);
-
-        if (usersTable.getSelectionModel().getSelectedItem() == null) {
+        User current = selection.getSelectedItem();
+        if (current == null) {
             friendsPage = 0;
             recipientId.clear();
         }
-        refreshDetails();
+
+        loadDetails(current);
     }
 
-    /** Reloads the selected user's friends and received requests. */
-    private void refreshDetails() {
-        User current = usersTable.getSelectionModel().getSelectedItem();
+    /** Loads details for the selected user, or clears the panel when there is no selection.
+     * @param current the selected user, or {@code null} if no user is selected
+     * @throws RepositoryException if the friends or received requests cannot be read
+     * @throws ServiceException if the selected user's details cannot be loaded
+     */
+    private void loadDetails(User current) {
         if (current == null) {
-            friends.clear();
-            requests.clear();
-            currentUserLabel.setText("Selectează un utilizator");
-            friendsPageLabel.setText("Pagina 1 din 1");
+            friendsList.getItems().clear();
+            requestsList.getItems().clear();
+            currentUserLabel.setText("Select a user");
+            friendsPageLabel.setText(service.supportsPaging() ? "Page 1 of 1" : "");
             previousFriends.setDisable(true);
             nextFriends.setDisable(true);
             return;
         }
 
-        currentUserLabel.setText("Utilizator curent: " + current.getFirstName()
+        currentUserLabel.setText("Selected user: " + current.getFirstName()
                 + " " + current.getLastName() + " (#" + current.getId() + ")");
 
-        Page<User> page = service.getFriendsOnPage(
-                current.getId(), new Pageable(friendsPage, pageSize));
-        int totalPages = pageCount(page.totalNumberOfElements());
-        if (friendsPage >= totalPages) {
-            friendsPage = totalPages - 1;
-            page = service.getFriendsOnPage(
-                    current.getId(), new Pageable(friendsPage, pageSize));
+        loadFriends(current, friendsPage);
+        requestsList.getSelectionModel().clearSelection();
+        requestsList.getItems().setAll(service.getReceivedRequests(current.getId()));
+    }
+
+    /** Loads the selected user's friends.
+     * @param current the selected user whose friends are loaded, never {@code null}
+     * @param pageNumber zero-based index of the requested friends page
+     * @throws IllegalArgumentException if the requested page index is negative
+     * @throws RepositoryException if the friends page cannot be read
+     * @throws ServiceException if friends pagination is unavailable or the user
+     *         no longer exists
+     */
+    private void loadFriends(User current, int pageNumber) {
+        if (!service.supportsPaging()) {
+            List<User> friends = service.getFriends(current.getId());
+            friendsPage = 0;
+            friendsList.getSelectionModel().clearSelection();
+            friendsList.getItems().setAll(friends);
+            friendsPageLabel.setText("All friends");
+            previousFriends.setDisable(true);
+            nextFriends.setDisable(true);
+            return;
         }
 
-        friends.setAll(page.elementsOnPage());
-        friendsPageLabel.setText("Pagina " + (friendsPage + 1) + " din " + totalPages);
+        Page<User> page = service.getFriendsOnPage(
+                current.getId(), new Pageable(pageNumber, pageSize));
+
+        int totalPages = pageCount(page.totalNumberOfElements());
+        if (pageNumber >= totalPages) {
+            pageNumber = totalPages - 1;
+            page = service.getFriendsOnPage(
+                    current.getId(), new Pageable(pageNumber, pageSize));
+        }
+        friendsPage = pageNumber;
+
+        friendsList.getSelectionModel().clearSelection();
+        friendsList.getItems().setAll(page.elementsOnPage());
+
+        friendsPageLabel.setText("Page " + (friendsPage + 1) + " of " + totalPages);
         previousFriends.setDisable(friendsPage == 0);
         nextFriends.setDisable(friendsPage + 1 >= totalPages);
-
-        requestsList.getSelectionModel().clearSelection();
-        requests.setAll(service.getReceivedRequests(current.getId()));
     }
 
     /** Returns the visible page count, with one empty page for an empty result. */
@@ -211,29 +272,40 @@ public final class MainController implements Observer {
     /** Loads the previous page of users. */
     @FXML
     private void onPreviousUsers() {
-        usersPage--;
-        runAction(this::refresh);
+        runAction(() -> loadUsers(usersPage - 1));
     }
 
     /** Loads the next page of users. */
     @FXML
     private void onNextUsers() {
-        usersPage++;
-        runAction(this::refresh);
+        runAction(() -> loadUsers(usersPage + 1));
     }
 
     /** Loads the previous page of friends. */
     @FXML
     private void onPreviousFriends() {
-        friendsPage--;
-        runAction(this::refreshDetails);
+        runAction(() -> loadFriends(requireCurrentUser(), friendsPage - 1));
     }
 
     /** Loads the next page of friends. */
     @FXML
     private void onNextFriends() {
-        friendsPage++;
-        runAction(this::refreshDetails);
+        runAction(() -> loadFriends(requireCurrentUser(), friendsPage + 1));
+    }
+
+    /** Removes the friendship between the selected user and friend after confirmation. */
+    @FXML
+    private void onRemoveFriend() {
+        User current = usersTable.getSelectionModel().getSelectedItem();
+        User friend = friendsList.getSelectionModel().getSelectedItem();
+        if (current == null || friend == null) {
+            return;
+        }
+        if (MessageAlert.confirm(window(), "Remove friend",
+                "Remove the friendship between " + current.getFirstName() + " " + current.getLastName()
+                        + " and " + friend.getFirstName() + " " + friend.getLastName() + "?")) {
+            runAction(() -> service.removeFriendship(current.getId(), friend.getId()));
+        }
     }
 
     /** Opens an empty user form. */
@@ -245,19 +317,20 @@ public final class MainController implements Observer {
     /** Opens the form for the selected user. */
     @FXML
     private void onEdit() {
-        runAction(() -> openUserForm(requireCurrentUser()));
+        User selected = usersTable.getSelectionModel().getSelectedItem();
+        if (selected != null) {
+            openUserForm(selected);
+        }
     }
 
     /** Deletes the selected user after confirmation. */
     @FXML
     private void onDelete() {
-        runAction(() -> {
-            User current = requireCurrentUser();
-            if (MessageAlert.confirm(window(), "Ștergere utilizator",
-                    "Ștergi utilizatorul #" + current.getId() + "?")) {
-                service.removeUser(current.getId());
-            }
-        });
+        User selected = usersTable.getSelectionModel().getSelectedItem();
+        if (selected != null && MessageAlert.confirm(window(), "Delete user",
+                "Delete user #" + selected.getId() + "?")) {
+            runAction(() -> service.removeUser(selected.getId()));
+        }
     }
 
     /** Sends an invitation from the selected user to the entered recipient ID. */
@@ -268,10 +341,10 @@ public final class MainController implements Observer {
             try {
                 toId = Long.parseLong(recipientId.getText().trim());
             } catch (NumberFormatException e) {
-                throw new IllegalArgumentException("Introdu un ID numeric pentru destinatar.");
+                throw new IllegalArgumentException("Enter a numeric recipient ID.");
             }
             if (toId <= 0) {
-                throw new IllegalArgumentException("ID-ul destinatarului trebuie să fie pozitiv.");
+                throw new IllegalArgumentException("The recipient ID must be positive.");
             }
 
             service.sendFriendRequest(requireCurrentUser().getId(), toId);
@@ -293,13 +366,11 @@ public final class MainController implements Observer {
 
     /** Sends the selected request's response to the service. */
     private void answer(FriendRequestStatus status) {
-        runAction(() -> {
-            FriendRequest request = requestsList.getSelectionModel().getSelectedItem();
-            if (request == null) {
-                throw new IllegalArgumentException("Selectează o cerere.");
-            }
-            service.answerFriendRequest(requireCurrentUser().getId(), request.getId(), status);
-        });
+        User current = usersTable.getSelectionModel().getSelectedItem();
+        FriendRequest request = requestsList.getSelectionModel().getSelectedItem();
+        if (current != null && request != null) {
+            runAction(() -> service.answerFriendRequest(current.getId(), request.getId(), status));
+        }
     }
 
     /** Loads the shared add/edit form in a separate modal window. */
@@ -311,12 +382,12 @@ public final class MainController implements Observer {
             form.initOwner(window());
             form.initModality(Modality.WINDOW_MODAL);
             form.setScene(new Scene(loader.load()));
-            form.setTitle(user == null ? "Adaugă utilizator" : "Editează utilizator");
+            form.setTitle(user == null ? "Add user" : "Edit user");
             UserFormController controller = loader.getController();
             controller.setService(service, user);
             form.showAndWait();
         } catch (IOException e) {
-            MessageAlert.error(window(), "Eroare la deschiderea formularului", e.getMessage());
+            MessageAlert.error(window(), "Could not open the user form", e.getMessage());
         }
     }
 
@@ -324,7 +395,7 @@ public final class MainController implements Observer {
     private User requireCurrentUser() {
         User current = usersTable.getSelectionModel().getSelectedItem();
         if (current == null) {
-            throw new IllegalArgumentException("Selectează un utilizator.");
+            throw new IllegalArgumentException("Select a user.");
         }
         return current;
     }
@@ -338,9 +409,10 @@ public final class MainController implements Observer {
     private void runAction(Runnable action) {
         try {
             action.run();
-        } catch (ValidationException | RepositoryException | ServiceException
+        }
+        catch (ValidationException | RepositoryException | ServiceException
                  | IllegalArgumentException e) {
-            MessageAlert.error(window(), "Operație nereușită", e.getMessage());
+            MessageAlert.error(window(), "Operation failed", e.getMessage());
         }
     }
 }

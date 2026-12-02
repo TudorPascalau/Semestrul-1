@@ -34,7 +34,6 @@ public class StartApplication extends Application {
         try {
             Properties properties = ConfigLoader.load("src/main/resources/config.properties");
             RepositoryFactory factory = new RepositoryFactory(properties);
-            int pageSize = ConfigLoader.readPageSize(properties);
 
             Validator<User> userValidator = new UserValidator().andThen(user -> {
                 if (user.getFirstName().length() > 15 || user.getLastName().length() > 15) {
@@ -43,26 +42,30 @@ public class StartApplication extends Application {
                 }
             });
 
-            var requestRepository = factory.createFriendRequestRepository();
+            var friendshipRepository = factory.createFriendshipRepository(new FriendshipValidator());
             var service = new SocialNetworkService(
                     factory.createUserRepository(userValidator),
-                    factory.createFriendshipRepository(new FriendshipValidator()),
+                    friendshipRepository,
                     new CommunityAnalyzer(),
-                    requestRepository);
+                    factory.createFriendRequestRepository(friendshipRepository));
 
-            FXMLLoader loader = new FXMLLoader(
-                    StartApplication.class.getResource("/ui/main-view.fxml"));
+            int pageSize = service.supportsPaging() ? ConfigLoader.readPageSize(properties) : 0;
+
+            FXMLLoader loader = new FXMLLoader(StartApplication.class.getResource("/ui/main-view.fxml"));
             stage.setScene(new Scene(loader.load()));
+
             MainController controller = loader.getController();
             controller.setService(service, pageSize);
+
             stage.setOnHidden(event -> service.removeObserver(controller));
-            stage.setTitle("Rețea de socializare");
+            stage.setTitle("Social Network");
             stage.show();
-        } catch (IOException e) {
-            MessageAlert.error(null, "Eroare la încărcare", e.getMessage());
-        } catch (ValidationException | RepositoryException | ServiceException
-                 | IllegalArgumentException e) {
-            MessageAlert.error(null, "Eroare la pornire", e.getMessage());
+        }
+        catch (IOException e) {
+            MessageAlert.error(null, "Loading error", e.getMessage());
+        }
+        catch (ValidationException | RepositoryException | ServiceException | IllegalArgumentException e) {
+            MessageAlert.error(null, "Startup error", e.getMessage());
         }
     }
 
