@@ -8,10 +8,7 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 import repository.RepositoryException;
 import repository.factory.RepositoryFactory;
-import service.CommunityAnalyzer;
-import service.FriendRequestService;
-import service.ServiceException;
-import service.SocialNetworkService;
+import service.*;
 import ui.MainController;
 import ui.MessageAlert;
 import validation.FriendshipValidator;
@@ -50,9 +47,12 @@ public class StartApplication extends Application {
             var friendRequestService = new FriendRequestService(
                     userRepository, friendRequestRepository, friendshipRepository);
 
+            var authenticationService = new AuthenticationService(userRepository);
+
             var service = new SocialNetworkService(
                     userRepository, friendshipRepository,
-                    new CommunityAnalyzer(), friendRequestRepository);
+                    new CommunityAnalyzer(), friendRequestRepository,
+                    authenticationService);
 
             int pageSize = service.supportsPaging() ? ConfigLoader.readPageSize(properties) : 0;
 
@@ -60,7 +60,7 @@ public class StartApplication extends Application {
             stage.setScene(new Scene(loader.load()));
 
             MainController controller = loader.getController();
-            controller.setService(service, friendRequestService, pageSize);
+            controller.setService(service, friendRequestService, authenticationService, pageSize);
 
             stage.setOnHidden(event -> {
                 service.removeObserver(controller);

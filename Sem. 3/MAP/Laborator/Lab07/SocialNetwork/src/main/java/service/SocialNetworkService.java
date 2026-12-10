@@ -29,6 +29,7 @@ public class SocialNetworkService extends SocialNetworkObservable {
     private final Repository<FriendshipId, Friendship> friendshipRepository;
     private final FriendRequestRepository friendRequestRepository;
     private final CommunityAnalyzer communityAnalyzer;
+    private final AuthenticationService authenticationService;
     private long nextUserId;
 
     /**
@@ -42,9 +43,10 @@ public class SocialNetworkService extends SocialNetworkObservable {
      */
     public SocialNetworkService(Repository<Long, User> userRepository,
             Repository<FriendshipId, Friendship> friendshipRepository,
-            CommunityAnalyzer communityAnalyzer, FriendRequestRepository friendRequestRepository) {
-        if (userRepository == null || friendshipRepository == null
-                || communityAnalyzer == null ||  friendRequestRepository == null) {
+            CommunityAnalyzer communityAnalyzer, FriendRequestRepository friendRequestRepository,
+            AuthenticationService authenticationService) {
+        if (userRepository == null || friendshipRepository == null || communityAnalyzer == null
+                ||  friendRequestRepository == null || authenticationService == null) {
             throw new IllegalArgumentException("Service dependencies cannot be null");
         }
 
@@ -52,6 +54,7 @@ public class SocialNetworkService extends SocialNetworkObservable {
         this.friendshipRepository = friendshipRepository;
         this.communityAnalyzer = communityAnalyzer;
         this.friendRequestRepository = friendRequestRepository;
+        this.authenticationService = authenticationService;
 
         validateLoadedRelationships();
 
@@ -77,15 +80,20 @@ public class SocialNetworkService extends SocialNetworkObservable {
      * @throws ServiceException if the generated ID already exists
      * @throws RepositoryException if persistence fails
      */
-    public User addUser(String firstName, String lastName) {
-        User user = new User(nextUserId, firstName, lastName);
+    public User addUser(String firstName, String lastName,
+                        String username, String password) {
+        String normalized = authenticationService.normalizeUsername(username);
+        authenticationService.ensureUsernameAvailable(normalized, null);
+        String hash = authenticationService.hashNewPassword(password);
+
+        User user = new User(nextUserId, firstName, lastName, normalized, hash);
+
         if (userRepository.save(user).isPresent()) {
             throw new ServiceException("User already exists with id " + nextUserId);
         }
+
         nextUserId++;
-
         notifyObservers();
-
         return user;
     }
 
@@ -99,10 +107,16 @@ public class SocialNetworkService extends SocialNetworkObservable {
      * @throws ServiceException if the user does not exist
      * @throws RepositoryException if persistence fails
      */
-    public void updateUser(Long id, String firstName, String lastName) {
-        User updatedUser = new User(id, firstName, lastName);
+    public void updateUser(Long id, String firstName, String lastName,
+                           String username, String newPassword) {
+        User current = findExistingUser(id);
+        String normalized = authenticationService.normalizeUsername(username);
+        authenticationService.ensureUsernameAvailable(normalized, id);
+        String hash = authenticationService.updatedPasswordHash(current, newPassword);
 
-        if (userRepository.update(updatedUser).isPresent()) {
+        User updated = new User(id, firstName, lastName, normalized, hash);
+
+        if (userRepository.update(updated).isPresent()) {
             throw new ServiceException("User with id " + id + " not found");
         }
 

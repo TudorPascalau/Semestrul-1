@@ -13,6 +13,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import repository.RepositoryException;
+import service.AuthenticationService;
 import service.FriendRequestService;
 import service.ServiceException;
 import service.SocialNetworkService;
@@ -127,10 +128,12 @@ public final class MainController implements Observer {
 
     /**
      * Loads the initial view and registers this controller as an observer of the service.
-     * @param service service that supplies data and publishes network changes
-     * @param pageSize number of entries per user or friend page
+     *
+     * @param service               service that supplies data and publishes network changes
+     * @param authenticationService
+     * @param pageSize              number of entries per user or friend page
      */
-    public void setService(SocialNetworkService service, FriendRequestService requestService, int pageSize) {
+    public void setService(SocialNetworkService service, FriendRequestService requestService, AuthenticationService authenticationService, int pageSize) {
         this.service = service;
         this.pageSize = pageSize;
         this.requestService = requestService;

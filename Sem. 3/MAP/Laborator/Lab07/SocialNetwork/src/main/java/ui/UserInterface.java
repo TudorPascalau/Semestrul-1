@@ -358,8 +358,10 @@ public class UserInterface {
     private void addUser() {
         String firstName = readLine("First name: ");
         String lastName = readLine("Last name: ");
+        String username = readLine("Username: ");
+        String password = readLine("Password: ");
 
-        User addedUser = service.addUser(firstName, lastName);
+        User addedUser = service.addUser(firstName, lastName, username, password);
         System.out.println("User added with ID " + addedUser.getId() + ".");
     }
 
@@ -447,8 +449,10 @@ public class UserInterface {
         Long id = readId("User ID: ");
         String firstName = readLine("New first name: ");
         String lastName = readLine("New last name: ");
+        String username = readLine("New username: ");
+        String password = readLine("New password (empty to keep current): ");
 
-        service.updateUser(id, firstName, lastName);
+        service.updateUser(id, firstName, lastName, username, password);
         System.out.println("User updated.");
     }
 
