@@ -9,10 +9,7 @@ import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import repository.RepositoryException;
-import service.AuthenticationService;
-import service.FriendRequestService;
-import service.ServiceException;
-import service.SocialNetworkService;
+import service.*;
 import validation.ValidationException;
 
 import java.io.IOException;
@@ -24,15 +21,26 @@ public final class LoginController {
     private SocialNetworkService service;
     private FriendRequestService requestService;
     private AuthenticationService authenticationService;
+    private ReportService reportService;
     private int pageSize;
 
+    /**
+     * Provides the services used by sign-in, sign-up and the account windows.
+     * @param service service for account creation and network operations
+     * @param requestService service for friend request operations in account windows
+     * @param authenticationService service that verifies sign-in credentials
+     * @param reportService service used to generate reports in account windows
+     * @param pageSize maximum number of entries per page, or zero when paging is disabled
+     */
     public void setServices(SocialNetworkService service,
                             FriendRequestService requestService,
                             AuthenticationService authenticationService,
+                            ReportService reportService,
                             int pageSize) {
         this.service = service;
         this.requestService = requestService;
         this.authenticationService = authenticationService;
+        this.reportService = reportService;
         this.pageSize = pageSize;
     }
 
@@ -79,7 +87,7 @@ public final class LoginController {
             requestService.removeObserver(controller);
         });
 
-        controller.setService(service, requestService, authenticationService, pageSize, user.getId());
+        controller.setService(service, requestService, authenticationService, reportService, pageSize, user.getId());
         account.show();
     }
 

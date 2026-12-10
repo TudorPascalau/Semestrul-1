@@ -32,6 +32,7 @@
         <HBox spacing="8">
             <Button text="Update account" onAction="#onEdit"/>
             <Button text="Delete account" styleClass="danger" onAction="#onDelete"/>
+            <Button text="Reports" onAction="#onReports"/>
         </HBox>
         <Label text="Friends" styleClass="subsection-title"/>
         <ListView fx:id="friendsList" VBox.vgrow="ALWAYS"/>

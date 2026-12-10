@@ -16,6 +16,13 @@ public class FriendRequestService extends SocialNetworkObservable {
     private final Repository<FriendshipId, Friendship> friendshipRepository;
 
 
+    /**
+     * Creates a service for sending, listing and answering friend requests.
+     * @param userRepository repository used to check that the sender and recipient exist
+     * @param friendRequestRepository repository used to store and respond to requests
+     * @param friendshipRepository repository used to check for existing friendships
+     * @throws IllegalArgumentException if any repository is null
+     */
     public FriendRequestService(
             Repository<Long, User> userRepository,
             FriendRequestRepository friendRequestRepository,

@@ -9,10 +9,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import repository.RepositoryException;
-import service.AuthenticationService;
-import service.FriendRequestService;
-import service.ServiceException;
-import service.SocialNetworkService;
+import service.*;
 import util.observer.Observer;
 import util.paging.Page;
 import util.paging.Pageable;
@@ -51,6 +48,7 @@ public final class MainController implements Observer {
     private SocialNetworkService service;
     private FriendRequestService requestService;
     private AuthenticationService authenticationService;
+    private ReportService reportService;
 
     private int pageSize;
     private int usersPage;
@@ -107,20 +105,25 @@ public final class MainController implements Observer {
     }
 
     /**
-     * Loads the initial view and registers this controller as an observer of the service.
-     *
-     * @param service               service that supplies data and publishes network changes
-     * @param authenticationService
-     * @param pageSize              number of entries per user or friend page
+     * Loads the initial account view and subscribes to network and friend request changes.
+     * @param service service for users and friendships
+     * @param requestService service for sending, receiving and answering friend requests
+     * @param authenticationService service used to look up the authenticated account
+     * @param reportService service used to generate reports for the authenticated account
+     * @param pageSize maximum number of entries per page, or zero when paging is disabled
+     * @param authenticatedUserId ID of the account that signed in
+     * @throws RepositoryException if the initial account data cannot be read
      */
     public void setService(SocialNetworkService service,
                            FriendRequestService requestService,
                            AuthenticationService authenticationService,
+                           ReportService reportService,
                            int pageSize,
                            Long authenticatedUserId) {
         this.service = service;
         this.requestService = requestService;
         this.authenticationService = authenticationService;
+        this.reportService = reportService;
         this.pageSize = pageSize;
         this.authenticatedUserId = authenticatedUserId;
 
@@ -130,8 +133,7 @@ public final class MainController implements Observer {
     }
 
     /**
-     * Handles a service notification by reloading the current user page and the selected user's
-     * friends and received requests if the selection is still available.
+     * Reloads the current page and the authenticated account's details after a service notification.
      */
     @Override
     public void update() {
@@ -326,6 +328,17 @@ public final class MainController implements Observer {
     @FXML
     private void onReject() {
         answer(FriendRequestStatus.REJECTED);
+    }
+
+    /** Opens the reports window for the authenticated user. */
+    @FXML
+    private void onReports() {
+        try {
+            ReportController.show(window(), reportService, authenticatedUserId);
+        }
+        catch (IOException e) {
+            MessageAlert.error(window(), "Could not open reports", e.getMessage());
+        }
     }
 
     /** Sends the selected request's response to the service. */

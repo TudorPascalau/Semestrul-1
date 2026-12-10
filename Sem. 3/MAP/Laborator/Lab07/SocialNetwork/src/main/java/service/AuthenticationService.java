@@ -13,16 +13,35 @@ import static util.StreamHelper.stream;
 public final class AuthenticationService {
     private final Repository<Long, User> userRepository;
 
+    /**
+     * Creates an authentication service backed by the supplied user repository.
+     * @param userRepository repository used to retrieve accounts and their stored password hashes
+     */
     public AuthenticationService(Repository<Long, User> userRepository) {
         this.userRepository = userRepository;
     }
 
+    /**
+     * Verifies the password for the account identified by the normalized username.
+     * @param username username entered at sign-in
+     * @param password password entered at sign-in
+     * @return the authenticated user
+     * @throws ServiceException if the username or password is invalid
+     * @throws repository.RepositoryException if accounts cannot be read or password verification fails
+     */
     public User authenticate(String username, String password) {
         return findUserByUsername(normalizeUsername(username))
                 .filter(user -> PasswordHasher.matches(password, user.getPasswordHash()))
                 .orElseThrow(() -> new ServiceException("Invalid username or password."));
     }
 
+    /**
+     * Looks up an account by ID.
+     * @param id ID of the account to retrieve
+     * @return the matching user, or an empty optional if the account does not exist
+     * @throws IllegalArgumentException if the ID is null
+     * @throws repository.RepositoryException if the account cannot be read
+     */
     public Optional<User> findUser(Long id) {
         return userRepository.findOne(id);
     }

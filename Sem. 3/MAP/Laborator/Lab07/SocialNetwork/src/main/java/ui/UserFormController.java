@@ -26,7 +26,11 @@ public final class UserFormController {
     private SocialNetworkService service;
     private User user;
 
-    /** Sets the service and the user to edit, or null for a new user. */
+    /**
+     * Configures the form and fills in the existing account details when editing.
+     * @param service service used to create or update an account
+     * @param user account to edit, or {@code null} to create a new account
+     */
     public void setService(SocialNetworkService service, User user) {
         this.service = service;
         this.user = user;
@@ -70,11 +74,11 @@ public final class UserFormController {
     }
 
     /**
-     *
-     * @param owner
-     * @param service
-     * @param user
-     * @throws IOException
+     * Opens the account form and waits for it to close.
+     * @param owner window that owns the form
+     * @param service service used to create or update an account
+     * @param user account to edit, or {@code null} to sign up
+     * @throws IOException if the form view cannot be loaded
      */
     @FXML
     public static void show(Window owner, SocialNetworkService service, User user)

@@ -48,4 +48,14 @@ public final class MessageAlert {
         alert.setHeaderText(null);
         return alert;
     }
+
+    /**
+     * Displays an informational message and waits for dismissal.
+     * @param owner window that owns the dialog, or {@code null} for an unowned dialog
+     * @param title title of the dialog
+     * @param message text shown in the dialog
+     */
+    public static void info(Window owner, String title, String message) {
+        create(owner, Alert.AlertType.INFORMATION, title, message, OK).showAndWait();
+    }
 }

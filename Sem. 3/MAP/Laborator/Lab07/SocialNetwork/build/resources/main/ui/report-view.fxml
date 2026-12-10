@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ui.ReportController"
+      stylesheets="@style.css"
+      styleClass="content-pane"
+      prefWidth="650" prefHeight="400" spacing="10">
+
+    <Label text="Activity history" styleClass="section-title"/>
+
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <Label text="From"/>
+        <DatePicker fx:id="fromDate" editable="false" prefWidth="130"/>
+        <Label text="To" labelFor="$toDate"/>
+        <Label text="To"/>
+        <DatePicker fx:id="toDate" editable="false" prefWidth="130"/>
+        <Button text="Generate" onAction="#onGenerate" styleClass="primary"/>
+    </HBox>
+
+    <ListView fx:id="historyList" VBox.vgrow="ALWAYS"/>
+</VBox>

@@ -11,10 +11,12 @@ public class User extends Entity<Long> {
     private final String passwordHash;
 
     /**
-     * Creates a user.
+     * Creates a user account.
      * @param id user ID
      * @param firstName given name
      * @param lastName family name
+     * @param username account name used at sign-in
+     * @param passwordHash stored password hash, or {@code null} if the account has no password set
      * @throws IllegalArgumentException if the ID is null
      */
     public User(Long id, String firstName, String lastName,

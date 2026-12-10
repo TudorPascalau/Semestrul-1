@@ -23,9 +23,8 @@ import java.util.Properties;
 public class StartApplication extends Application {
 
     /**
-     * Loads configuration, creates repositories and opens the main view.
-     * Unregisters the main controller from the service when the window is hidden.
-     * @param stage primary JavaFX window
+     * Loads the configuration, creates the repositories and services, and opens the sign-in window.
+     * @param stage primary JavaFX window used for sign-in
      */
     @Override
     public void start(Stage stage) {
@@ -49,6 +48,8 @@ public class StartApplication extends Application {
 
             var authenticationService = new AuthenticationService(userRepository);
 
+            var reportService = new ReportService(friendshipRepository, friendRequestRepository);
+
             var service = new SocialNetworkService(
                     userRepository, friendshipRepository,
                     new CommunityAnalyzer(), friendRequestRepository,
@@ -62,7 +63,7 @@ public class StartApplication extends Application {
             stage.setScene(new Scene(loader.load()));
 
             LoginController controller = loader.getController();
-            controller.setServices(service, friendRequestService, authenticationService, pageSize);
+            controller.setServices(service, friendRequestService, authenticationService, reportService, pageSize);
 
             stage.setTitle("Social Network · Sign in");
             stage.show();
@@ -75,7 +76,10 @@ public class StartApplication extends Application {
         }
     }
 
-    /** Launches the JavaFX runtime. */
+    /**
+     * Launches the JavaFX runtime.
+     * @param args command-line arguments passed to JavaFX
+     */
     public static void main(String[] args) {
         launch(args);
     }

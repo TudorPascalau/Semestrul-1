@@ -14,6 +14,13 @@ public final class PasswordHasher {
     private PasswordHasher() {
     }
 
+    /**
+     * Derives a password hash with PBKDF2 and a fresh random salt.
+     * @param password password to hash
+     * @return the Base64-encoded salt and derived hash, separated by a colon
+     * @throws NullPointerException if the password is null
+     * @throws RepositoryException if the derived hash cannot be computed
+     */
     public static String hash(String password) {
         byte[] salt = new byte[16];
         RANDOM.nextBytes(salt);
@@ -23,6 +30,13 @@ public final class PasswordHasher {
                 + encoder.encodeToString(derive(password, salt));
     }
 
+    /**
+     * Checks a password against the salt and hash stored for an account.
+     * @param password candidate password
+     * @param storedHash encoded salt and hash to verify against
+     * @return true if the password matches, or false if it differs or either input is missing or the stored value is malformed
+     * @throws RepositoryException if the derived hash cannot be computed
+     */
     public static boolean matches(String password, String storedHash) {
         if (password == null || storedHash == null) {
             return false;

@@ -33,10 +33,12 @@ public class SocialNetworkService extends SocialNetworkObservable {
     private long nextUserId;
 
     /**
-     * Creates a social network service.
+     * Creates a social network service and initializes its user ID counter.
      * @param userRepository user storage
      * @param friendshipRepository friendship storage
      * @param communityAnalyzer graph analysis
+     * @param friendRequestRepository storage for requests associated with user accounts
+     * @param authenticationService service that normalizes usernames and prepares password hashes
      * @throws IllegalArgumentException if any dependency is null
      * @throws ServiceException if a loaded friendship references a missing user
      * @throws RepositoryException if storage cannot be accessed
@@ -72,13 +74,15 @@ public class SocialNetworkService extends SocialNetworkObservable {
     }
 
     /**
-     * Adds a valid new user.
+     * Creates a user account and notifies observers after it is saved.
      * @param firstName given name
      * @param lastName family name
-     * @return added user
-     * @throws validation.ValidationException if the user is invalid
+     * @param username requested username, normalized before storage
+     * @param password initial password
+     * @return the added user
+     * @throws validation.ValidationException if the account data is invalid, the username is in use, or the password is blank
      * @throws ServiceException if the generated ID already exists
-     * @throws RepositoryException if persistence fails
+     * @throws RepositoryException if password hashing or persistence fails
      */
     public User addUser(String firstName, String lastName,
                         String username, String password) {
@@ -98,14 +102,16 @@ public class SocialNetworkService extends SocialNetworkObservable {
     }
 
     /**
-     * Updates the names of an existing user.
+     * Updates an existing account and notifies observers after it is saved.
      * @param id ID of the user to update
      * @param firstName new first name
      * @param lastName new last name
+     * @param username requested username, normalized before storage
+     * @param newPassword replacement password, or {@code null} or an empty string to keep the current password
      * @throws IllegalArgumentException if the ID is null
-     * @throws validation.ValidationException if the updated user is invalid
+     * @throws validation.ValidationException if the account data is invalid, the username is in use, or the replacement password contains only whitespace
      * @throws ServiceException if the user does not exist
-     * @throws RepositoryException if persistence fails
+     * @throws RepositoryException if password hashing or persistence fails
      */
     public void updateUser(Long id, String firstName, String lastName,
                            String username, String newPassword) {

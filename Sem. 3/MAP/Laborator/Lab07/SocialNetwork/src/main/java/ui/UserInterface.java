@@ -31,8 +31,9 @@ public class UserInterface {
     private final int pageSize;
 
     /**
-     * Creates a user interface using an already configured service.
-     * @param service network operations
+     * Creates a console interface using an already configured service.
+     * @param service service that provides network operations
+     * @param pageSize maximum number of entries per page when browsing paginated results
      * @throws IllegalArgumentException if the service is null
      */
     public UserInterface(SocialNetworkService service, int pageSize) {
