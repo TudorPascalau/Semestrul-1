@@ -4,12 +4,8 @@ import domain.FriendRequest;
 import domain.FriendRequestStatus;
 import domain.User;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.scene.layout.VBox;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import repository.RepositoryException;
@@ -40,10 +36,7 @@ public final class MainController implements Observer {
     @FXML private Label usersPageLabel;
     @FXML private Button previousUsers;
     @FXML private Button nextUsers;
-    @FXML private Button editButton;
-    @FXML private Button deleteButton;
 
-    @FXML private VBox detailsPane;
     @FXML private Label currentUserLabel;
     @FXML private ListView<User> friendsList;
     @FXML private Label friendsPageLabel;
@@ -57,10 +50,14 @@ public final class MainController implements Observer {
 
     private SocialNetworkService service;
     private FriendRequestService requestService;
+    private AuthenticationService authenticationService;
+
     private int pageSize;
     private int usersPage;
     private int friendsPage;
-    private boolean refreshingUsers;
+
+    private Long authenticatedUserId;
+
 
     /** Connects controls to their models and installs the selection listener. */
     @FXML
@@ -79,15 +76,8 @@ public final class MainController implements Observer {
 
         var selectedUser = usersTable.getSelectionModel().selectedItemProperty();
         var noUserSelected = selectedUser.isNull();
-        detailsPane.disableProperty().bind(noUserSelected);
-        editButton.disableProperty().bind(noUserSelected);
-        deleteButton.disableProperty().bind(noUserSelected);
         removeFriendButton.disableProperty().bind(
                 friendsList.getSelectionModel().selectedItemProperty().isNull());
-
-        selectedUser.addListener((observable, oldUser, newUser) -> {
-            onSelectedUserChanged(newUser);
-        });
 
         setRequestButtons(null);
 
@@ -107,16 +97,6 @@ public final class MainController implements Observer {
         rejectButton.setDisable(disabled);
     }
 
-    /** Resets friend page for a new selected user. */
-    private void onSelectedUserChanged(User newUser) {
-        if (refreshingUsers) {
-            return;
-        }
-
-        friendsPage = 0;
-        recipientId.clear();
-        runAction(() -> loadDetails(newUser));
-    }
 
     private String formatRequest(FriendRequest request) {
         return "#%s · From #%s · %s · %s".formatted(
@@ -133,10 +113,17 @@ public final class MainController implements Observer {
      * @param authenticationService
      * @param pageSize              number of entries per user or friend page
      */
-    public void setService(SocialNetworkService service, FriendRequestService requestService, AuthenticationService authenticationService, int pageSize) {
+    public void setService(SocialNetworkService service,
+                           FriendRequestService requestService,
+                           AuthenticationService authenticationService,
+                           int pageSize,
+                           Long authenticatedUserId) {
         this.service = service;
-        this.pageSize = pageSize;
         this.requestService = requestService;
+        this.authenticationService = authenticationService;
+        this.pageSize = pageSize;
+        this.authenticatedUserId = authenticatedUserId;
+
         loadUsers(usersPage);
         service.addObserver(this);
         requestService.addObserver(this);
@@ -182,28 +169,12 @@ public final class MainController implements Observer {
             nextUsers.setDisable(true);
         }
 
-        var selection = usersTable.getSelectionModel();
-        User selected = selection.getSelectedItem();
+        usersTable.getItems().setAll(users);
+        User current = authenticationService.findUser(authenticatedUserId).orElse(null);
 
-        // Reload the details once, after restoring the selection.
-        refreshingUsers = true;
-        try {
-            selection.clearSelection();
-            usersTable.getItems().setAll(users);
-
-            int selectedIndex = selected == null ? -1 : usersTable.getItems().indexOf(selected);
-            if (selectedIndex >= 0) {
-                selection.select(selectedIndex);
-            }
-        }
-        finally {
-            refreshingUsers = false;
-        }
-
-        User current = selection.getSelectedItem();
         if (current == null) {
-            friendsPage = 0;
-            recipientId.clear();
+            ((Stage) window()).close();
+            return;
         }
 
         loadDetails(current);
@@ -215,22 +186,12 @@ public final class MainController implements Observer {
      * @throws ServiceException if the selected user's details cannot be loaded
      */
     private void loadDetails(User current) {
-        if (current == null) {
-            friendsList.getItems().clear();
-            requestsList.getItems().clear();
-            currentUserLabel.setText("Select a user");
-            friendsPageLabel.setText(service.supportsPaging() ? "Page 1 of 1" : "");
-            previousFriends.setDisable(true);
-            nextFriends.setDisable(true);
-            return;
-        }
-
-        currentUserLabel.setText("Selected user: " + current.getFirstName()
-                + " " + current.getLastName() + " (#" + current.getId() + ")");
+        currentUserLabel.setText("Signed in as " + current.getUsername()
+                + " · " + current.getFirstName() + " " + current.getLastName());
 
         loadFriends(current, friendsPage);
         requestsList.getSelectionModel().clearSelection();
-        requestsList.getItems().setAll(requestService.getReceivedRequests(current.getId()));
+        requestsList.getItems().setAll(requestService.getReceivedRequests(authenticatedUserId));
     }
 
     /** Loads the selected user's friends.
@@ -304,40 +265,34 @@ public final class MainController implements Observer {
     /** Removes the friendship between the selected user and friend after confirmation. */
     @FXML
     private void onRemoveFriend() {
-        User current = usersTable.getSelectionModel().getSelectedItem();
         User friend = friendsList.getSelectionModel().getSelectedItem();
-        if (current == null || friend == null) {
-            return;
-        }
-        if (MessageAlert.confirm(window(), "Remove friend",
-                "Remove the friendship between " + current.getFirstName() + " " + current.getLastName()
-                        + " and " + friend.getFirstName() + " " + friend.getLastName() + "?")) {
-            runAction(() -> service.removeFriendship(current.getId(), friend.getId()));
-        }
-    }
 
-    /** Opens an empty user form. */
-    @FXML
-    private void onAdd() {
-        openUserForm(null);
+        if (friend != null && MessageAlert.confirm(window(), "Remove friend",
+                "Remove " + friend.getFirstName() + " " + friend.getLastName()
+                        + " from your friends?")) {
+            runAction(() -> service.removeFriendship(authenticatedUserId, friend.getId()));
+        }
     }
 
     /** Opens the form for the selected user. */
     @FXML
     private void onEdit() {
-        User selected = usersTable.getSelectionModel().getSelectedItem();
-        if (selected != null) {
-            openUserForm(selected);
-        }
+        runAction(() -> {
+            try {
+                UserFormController.show(window(), service, requireCurrentUser());
+            }
+            catch (IOException e) {
+                MessageAlert.error(window(), "Could not open the user form", e.getMessage());
+            }
+        });
     }
 
     /** Deletes the selected user after confirmation. */
     @FXML
     private void onDelete() {
-        User selected = usersTable.getSelectionModel().getSelectedItem();
-        if (selected != null && MessageAlert.confirm(window(), "Delete user",
-                "Delete user #" + selected.getId() + "?")) {
-            runAction(() -> service.removeUser(selected.getId()));
+        if (MessageAlert.confirm(window(), "Delete account",
+                "Permanently delete your account?")) {
+            runAction(() -> service.removeUser(authenticatedUserId));
         }
     }
 
@@ -356,7 +311,7 @@ public final class MainController implements Observer {
                 throw new IllegalArgumentException("The recipient ID must be positive.");
             }
 
-            requestService.sendFriendRequest(requireCurrentUser().getId(), toId);
+            requestService.sendFriendRequest(authenticatedUserId, toId);
             recipientId.clear();
         });
     }
@@ -375,40 +330,18 @@ public final class MainController implements Observer {
 
     /** Sends the selected request's response to the service. */
     private void answer(FriendRequestStatus status) {
-        User current = usersTable.getSelectionModel().getSelectedItem();
         FriendRequest request = requestsList.getSelectionModel().getSelectedItem();
-        if (current != null && request != null) {
-            runAction(() -> requestService.answerFriendRequest(current.getId(), request.getId(), status));
+        if (request != null) {
+            runAction(() -> requestService.answerFriendRequest(
+                    authenticatedUserId, request.getId(), status));
         }
     }
 
-    /** Loads the shared add/edit form in a separate modal window. */
-    private void openUserForm(User user) {
-        try {
-            FXMLLoader loader = new FXMLLoader(MainController.class.getResource("/ui/user-form.fxml"));
-            Stage form = new Stage();
-
-            form.initOwner(window());
-            form.initModality(Modality.WINDOW_MODAL);
-            form.setScene(new Scene(loader.load()));
-            form.setTitle(user == null ? "Add user" : "Edit user");
-
-            UserFormController controller = loader.getController();
-            controller.setService(service, user);
-            form.showAndWait();
-        }
-        catch (IOException e) {
-            MessageAlert.error(window(), "Could not open the user form", e.getMessage());
-        }
-    }
 
     /** Returns the selected user or reports a missing selection. */
     private User requireCurrentUser() {
-        User current = usersTable.getSelectionModel().getSelectedItem();
-        if (current == null) {
-            throw new IllegalArgumentException("Select a user.");
-        }
-        return current;
+        return authenticationService.findUser(authenticatedUserId)
+                .orElseThrow(() -> new ServiceException("Your account no longer exists."));
     }
 
     /** Returns the main window for dialog ownership. */

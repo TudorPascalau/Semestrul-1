@@ -12,6 +12,10 @@
     <TextField fx:id="firstNameField"/>
     <Label text="Last name" styleClass="muted"/>
     <TextField fx:id="lastNameField"/>
+    <Label text="Username" styleClass="muted"/>
+    <TextField fx:id="usernameField"/>
+    <Label text="Password" styleClass="muted"/>
+    <PasswordField fx:id="passwordField"/>
     <HBox spacing="8" alignment="CENTER_RIGHT">
         <Button text="Cancel" cancelButton="true" onAction="#onCancel"/>
         <Button text="Save" defaultButton="true" onAction="#onSave"/>

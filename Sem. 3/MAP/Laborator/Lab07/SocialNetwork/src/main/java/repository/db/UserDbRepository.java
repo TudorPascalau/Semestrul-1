@@ -46,7 +46,7 @@ public final class UserDbRepository implements PagingRepository<Long, User> {
             throw new IllegalArgumentException("User id cannot be null");
         }
 
-        String sql = "SELECT id, first_name, last_name FROM users WHERE id = ?";
+        String sql = "SELECT id, first_name, last_name, username, password_hash FROM users WHERE id = ?";
 
         try(Connection connection = DriverManager.getConnection(url, user, password);
             PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -69,7 +69,7 @@ public final class UserDbRepository implements PagingRepository<Long, User> {
 
     @Override
     public Iterable<User> findAll() {
-        String sql = "SELECT id, first_name, last_name FROM users ORDER BY id";
+        String sql = "SELECT id, first_name, last_name, username, password_hash FROM users ORDER BY id";
         List<User> users = new ArrayList<>();
 
         try(Connection connection = DriverManager.getConnection(url, user, password);
@@ -189,7 +189,7 @@ public final class UserDbRepository implements PagingRepository<Long, User> {
             throw new IllegalArgumentException("User id cannot be null");
         }
 
-        String sql = "DELETE FROM users WHERE id = ? RETURNING id, first_name, last_name";
+        String sql = "DELETE FROM users WHERE id = ? RETURNING id, first_name, last_name, username, password_hash";
 
         try (Connection connection = DriverManager.getConnection(url, user, password);
             PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -244,7 +244,7 @@ public final class UserDbRepository implements PagingRepository<Long, User> {
      */
     private List<User> findAllOnPage(Connection connection, Pageable pageable)
             throws SQLException {
-        String sql = "SELECT id, first_name, last_name FROM users ORDER BY id LIMIT ? OFFSET ?";
+        String sql = "SELECT id, first_name, last_name, username, password_hash FROM users ORDER BY id LIMIT ? OFFSET ?";
         List<User> users = new ArrayList<>();
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {

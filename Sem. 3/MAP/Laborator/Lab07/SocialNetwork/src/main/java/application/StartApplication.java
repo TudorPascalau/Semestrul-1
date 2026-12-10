@@ -9,7 +9,7 @@ import javafx.stage.Stage;
 import repository.RepositoryException;
 import repository.factory.RepositoryFactory;
 import service.*;
-import ui.MainController;
+import ui.LoginController;
 import ui.MessageAlert;
 import validation.FriendshipValidator;
 import validation.UserValidator;
@@ -56,17 +56,15 @@ public class StartApplication extends Application {
 
             int pageSize = service.supportsPaging() ? ConfigLoader.readPageSize(properties) : 0;
 
-            FXMLLoader loader = new FXMLLoader(StartApplication.class.getResource("/ui/main-view.fxml"));
+            FXMLLoader loader = new FXMLLoader(
+                    StartApplication.class.getResource("/ui/login-view.fxml"));
+
             stage.setScene(new Scene(loader.load()));
 
-            MainController controller = loader.getController();
-            controller.setService(service, friendRequestService, authenticationService, pageSize);
+            LoginController controller = loader.getController();
+            controller.setServices(service, friendRequestService, authenticationService, pageSize);
 
-            stage.setOnHidden(event -> {
-                service.removeObserver(controller);
-                friendRequestService.removeObserver(controller);
-            });
-            stage.setTitle("Social Network");
+            stage.setTitle("Social Network · Sign in");
             stage.show();
         }
         catch (IOException e) {

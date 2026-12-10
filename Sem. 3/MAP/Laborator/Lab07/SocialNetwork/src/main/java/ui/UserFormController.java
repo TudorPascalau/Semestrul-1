@@ -8,11 +8,20 @@ import repository.RepositoryException;
 import service.ServiceException;
 import service.SocialNetworkService;
 import validation.ValidationException;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
+import javafx.scene.control.PasswordField;
+import javafx.stage.Modality;
+import javafx.stage.Window;
+
+import java.io.IOException;
 
 /** Edits an existing user or creates a new one using the same form. */
 public final class UserFormController {
     @FXML private TextField firstNameField;
     @FXML private TextField lastNameField;
+    @FXML private TextField usernameField;
+    @FXML private PasswordField passwordField;
 
     private SocialNetworkService service;
     private User user;
@@ -25,6 +34,8 @@ public final class UserFormController {
         if (user != null) {
             firstNameField.setText(user.getFirstName());
             lastNameField.setText(user.getLastName());
+            usernameField.setText(user.getUsername());
+            passwordField.setPromptText("Leave empty to keep the current password");
         }
     }
 
@@ -34,12 +45,14 @@ public final class UserFormController {
         try {
             String firstName = firstNameField.getText().trim();
             String lastName = lastNameField.getText().trim();
+            String username = usernameField.getText();
+            String password = passwordField.getText();
 
             if (user == null) {
-                service.addUser(firstName, lastName);
+                service.addUser(firstName, lastName, username, password);
             }
             else {
-                service.updateUser(user.getId(), firstName, lastName);
+                service.updateUser(user.getId(), firstName, lastName, username, password);
             }
             onCancel();
         }
@@ -54,5 +67,29 @@ public final class UserFormController {
     @FXML
     private void onCancel() {
         ((Stage) firstNameField.getScene().getWindow()).close();
+    }
+
+    /**
+     *
+     * @param owner
+     * @param service
+     * @param user
+     * @throws IOException
+     */
+    @FXML
+    public static void show(Window owner, SocialNetworkService service, User user)
+            throws IOException {
+        FXMLLoader loader = new FXMLLoader(
+                UserFormController.class.getResource("/ui/user-form.fxml"));
+
+        Stage form = new Stage();
+        form.initOwner(owner);
+        form.initModality(Modality.WINDOW_MODAL);
+        form.setTitle(user == null ? "Sign up" : "Update account");
+        form.setScene(new Scene(loader.load()));
+
+        UserFormController controller = loader.getController();
+        controller.setService(service, user);
+        form.showAndWait();
     }
 }

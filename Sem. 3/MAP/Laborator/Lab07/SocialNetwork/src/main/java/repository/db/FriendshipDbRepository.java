@@ -297,7 +297,7 @@ public final class FriendshipDbRepository implements PagingRepository<Friendship
     private List<User> readFriendsOnPage(Connection connection, Long userId, Pageable pageable)
             throws SQLException {
         String sql = """
-            SELECT u.id, u.first_name, u.last_name
+            SELECT u.id, u.first_name, u.last_name, u.username
             FROM friendships f
             JOIN users u ON u.id = CASE WHEN f.id1 = ? THEN f.id2 ELSE f.id1 END
             WHERE f.id1 = ? OR f.id2 = ?

@@ -25,15 +25,14 @@
             <Label fx:id="usersPageLabel" styleClass="muted"/>
             <Button fx:id="nextUsers" text="Next" onAction="#onNextUsers"/>
         </HBox>
-        <HBox spacing="8">
-            <Button text="Add" styleClass="primary" onAction="#onAdd"/>
-            <Button fx:id="editButton" text="Edit" onAction="#onEdit"/>
-            <Button fx:id="deleteButton" text="Delete" styleClass="danger" onAction="#onDelete"/>
-        </HBox>
     </VBox>
 
-    <VBox fx:id="detailsPane" spacing="8" styleClass="content-pane">
+    <VBox spacing="8" styleClass="content-pane">
         <Label fx:id="currentUserLabel" styleClass="section-title"/>
+        <HBox spacing="8">
+            <Button text="Update account" onAction="#onEdit"/>
+            <Button text="Delete account" styleClass="danger" onAction="#onDelete"/>
+        </HBox>
         <Label text="Friends" styleClass="subsection-title"/>
         <ListView fx:id="friendsList" VBox.vgrow="ALWAYS"/>
         <HBox spacing="8" alignment="CENTER_LEFT">
