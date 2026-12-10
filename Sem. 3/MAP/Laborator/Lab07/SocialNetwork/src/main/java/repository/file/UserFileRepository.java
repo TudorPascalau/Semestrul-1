@@ -19,13 +19,30 @@ public final class UserFileRepository extends AbstractFileRepository<Long, User>
         super(fileName, validator);
         loadData();
     }
-    @Override protected User extractEntity(String line) {
+    @Override
+    protected User extractEntity(String line) {
         String[] fields = line.split(";", -1);
-        if (fields.length != 3)
-            throw new IllegalArgumentException("Expected id;firstName;lastName");
-        return new User(Long.parseLong(fields[0].trim()), fields[1], fields[2]);
+
+        if (fields.length == 3) {
+            long id = Long.parseLong(fields[0].trim());
+            return new User(id, fields[1], fields[2], "legacy_" + id, null);
+        }
+
+        if (fields.length != 5) {
+            throw new IllegalArgumentException(
+                    "Expected id;firstName;lastName;username;passwordHash");
+        }
+
+        return new User(
+                Long.parseLong(fields[0].trim()), fields[1], fields[2],
+                fields[3], fields[4].isEmpty() ? null : fields[4]);
     }
-    @Override protected String createEntityAsString(User user) {
-        return user.getId() + ";" + user.getFirstName() + ";" + user.getLastName();
+
+    @Override
+    protected String createEntityAsString(User user) {
+        String hash = user.getPasswordHash() == null ? "" : user.getPasswordHash();
+
+        return user.getId() + ";" + user.getFirstName() + ";" + user.getLastName()
+                + ";" + user.getUsername() + ";" + hash;
     }
 }

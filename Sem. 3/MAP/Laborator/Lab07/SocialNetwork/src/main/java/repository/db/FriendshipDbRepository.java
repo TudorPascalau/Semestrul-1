@@ -319,7 +319,9 @@ public final class FriendshipDbRepository implements PagingRepository<Friendship
                     friends.add(new User(
                             rows.getLong("id"),
                             rows.getString("first_name"),
-                            rows.getString("last_name")));
+                            rows.getString("last_name"),
+                            rows.getString("username"),
+                            null));
                 }
             }
         }

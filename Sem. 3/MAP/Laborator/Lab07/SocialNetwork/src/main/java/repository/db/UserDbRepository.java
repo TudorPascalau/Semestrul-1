@@ -106,13 +106,17 @@ public final class UserDbRepository implements PagingRepository<Long, User> {
 
         validator.validate(entity);
 
-        String sql = "INSERT INTO users (first_name, last_name) VALUES (?, ?)";
-
+        String sql = """
+        INSERT INTO users (first_name, last_name, username, password_hash)
+        VALUES (?, ?, ?, ?)
+        """;
         try (Connection connection = DriverManager.getConnection(url, user, password);
             PreparedStatement statement = connection.prepareStatement(sql,  Statement.RETURN_GENERATED_KEYS)) {
 
             statement.setString(1, entity.getFirstName());
             statement.setString(2, entity.getLastName());
+            statement.setString(3, entity.getUsername());
+            statement.setString(4, entity.getPasswordHash());
             statement.executeUpdate();
 
             try (ResultSet resultSet = statement.getGeneratedKeys()) {
@@ -146,14 +150,20 @@ public final class UserDbRepository implements PagingRepository<Long, User> {
         }
         validator.validate(entity);
 
-        String sql = "UPDATE users SET first_name = ?, last_name = ? WHERE id = ?";
+        String sql = """
+        UPDATE users
+        SET first_name = ?, last_name = ?, username = ?, password_hash = ?
+        WHERE id = ?
+        """;
 
         try (Connection connection = DriverManager.getConnection(url, user, password);
             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, entity.getFirstName());
             statement.setString(2, entity.getLastName());
-            statement.setLong(3, entity.getId());
+            statement.setString(3, entity.getUsername());
+            statement.setString(4, entity.getPasswordHash());
+            statement.setLong(5, entity.getId());
 
             if (statement.executeUpdate() == 0) {
                 return Optional.of(entity);
@@ -199,11 +209,13 @@ public final class UserDbRepository implements PagingRepository<Long, User> {
         }
     }
 
-    private User readUser(ResultSet resultSet) throws SQLException {
+    private User readUser(ResultSet rows) throws SQLException {
         return new User(
-                resultSet.getLong("id"),
-                resultSet.getString("first_name"),
-                resultSet.getString("last_name"));
+                rows.getLong("id"),
+                rows.getString("first_name"),
+                rows.getString("last_name"),
+                rows.getString("username"),
+                rows.getString("password_hash"));
     }
 
     @Override
