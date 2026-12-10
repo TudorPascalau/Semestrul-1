@@ -152,8 +152,7 @@ public final class RepositoryFactory {
      * @param friendships the same friendship repository used by the service for local storage
      * @return the configured repository for friend requests
      */
-    public FriendRequestRepository createFriendRequestRepository(
-            Repository<FriendshipId, Friendship> friendships) {
+    public FriendRequestRepository createFriendRequestRepository(Repository<FriendshipId, Friendship> friendships) {
         return switch (type) {
             case MEMORY -> new LocalFriendRequestRepository(
                     new InMemoryRepository<>(LocalFriendRequestRepository::validateStoredRequest),

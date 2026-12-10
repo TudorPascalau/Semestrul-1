@@ -7,8 +7,7 @@ import repository.Repository;
 import repository.RepositoryException;
 import repository.db.FriendshipDbRepository;
 import repository.db.UserDbRepository;
-import util.observer.Observable;
-import util.observer.Observer;
+import util.observer.SocialNetworkObservable;
 import util.paging.Page;
 import util.paging.Pageable;
 
@@ -25,30 +24,27 @@ import static util.StreamHelper.stream;
  * Coordinates network operations independently of the persistence backend.
  * Notifies registered observers after successful changes to users, friendships and friend requests.
  */
-public class SocialNetworkService implements Observable {
+public class SocialNetworkService extends SocialNetworkObservable {
     private final Repository<Long, User> userRepository;
     private final Repository<FriendshipId, Friendship> friendshipRepository;
+    private final FriendRequestRepository friendRequestRepository;
     private final CommunityAnalyzer communityAnalyzer;
     private long nextUserId;
-
-    private final FriendRequestRepository friendRequestRepository;
-    private final List<Observer> observers = new ArrayList<>();
 
     /**
      * Creates a social network service.
      * @param userRepository user storage
      * @param friendshipRepository friendship storage
      * @param communityAnalyzer graph analysis
-     * @param friendRequestRepository friend request storage
      * @throws IllegalArgumentException if any dependency is null
      * @throws ServiceException if a loaded friendship references a missing user
      * @throws RepositoryException if storage cannot be accessed
      */
     public SocialNetworkService(Repository<Long, User> userRepository,
             Repository<FriendshipId, Friendship> friendshipRepository,
-            CommunityAnalyzer communityAnalyzer,
-            FriendRequestRepository friendRequestRepository) {
-        if (userRepository == null || friendshipRepository == null || communityAnalyzer == null || friendRequestRepository == null) {
+            CommunityAnalyzer communityAnalyzer, FriendRequestRepository friendRequestRepository) {
+        if (userRepository == null || friendshipRepository == null
+                || communityAnalyzer == null ||  friendRequestRepository == null) {
             throw new IllegalArgumentException("Service dependencies cannot be null");
         }
 
@@ -231,9 +227,10 @@ public class SocialNetworkService implements Observable {
                 new ServiceException("User with id " + id + " not found"));
     }
 
-    private void ensureUserExists(Long id) {
+    public void ensureUserExists(Long id) {
         findExistingUser(id);
     }
+
 
     /**
      * Adds a friendship between existing users.
@@ -376,103 +373,4 @@ public class SocialNetworkService implements Observable {
                 orElseThrow(() -> new ServiceException("No communities found in the network."));
     }
 
-    /**
-     * Registers a subscriber for future network changes.
-     * @param observer subscriber to notify after a successful change
-     */
-    @Override
-    public void addObserver(Observer observer) {
-        observers.add(observer);
-    }
-
-    /**
-     * Removes the first registration of the given subscriber, if present.
-     * @param observer subscriber to unregister
-     */
-    @Override
-    public void removeObserver(Observer observer) {
-        observers.remove(observer);
-    }
-
-    /**
-     * Calls {@link Observer#update()} synchronously on a snapshot of the subscriber list.
-     * Registrations added or removed during notification take effect on subsequent calls.
-     */
-    @Override
-    public void notifyObservers() {
-        for (Observer observer : List.copyOf(observers)) {
-            observer.update();
-        }
-    }
-
-    /**
-     * Lists the requests received by a user, including pending and answered requests.
-     * @param userId recipient's user ID
-     * @return the received requests in descending request ID order, or an empty list if there are none
-     * @throws RepositoryException if the requests cannot be read from storage
-     */
-    public List<FriendRequest> getReceivedRequests(long userId) {
-        return friendRequestRepository.findReceived(userId);
-    }
-
-    /**
-     * Saves a new pending friend request and notifies observers after it is saved.
-     * @param fromId sender's user ID
-     * @param toId recipient's user ID
-     * @throws ServiceException if either user is missing, the sender and recipient are the same,
-     *         the users are already friends, or a pending request exists in either direction
-     * @throws RepositoryException if storage access fails or a conflict prevents saving the request
-     */
-    public void sendFriendRequest(long fromId, long toId) {
-        if (fromId == toId) {
-            throw new ServiceException("You cannot send a friend request to yourself.");
-        }
-
-        ensureUserExists(fromId);
-        ensureUserExists(toId);
-
-        FriendshipId pair = new FriendshipId(fromId, toId);
-        if (friendshipRepository.findOne(pair).isPresent()) {
-            throw new ServiceException("These users are already friends.");
-        }
-
-        if (friendRequestRepository.hasPendingBetween(fromId, toId)) {
-            throw new ServiceException("There is already a pending request between these users.");
-        }
-
-        FriendRequest request = new FriendRequest(0L, fromId, toId,
-                FriendRequestStatus.PENDING, LocalDateTime.now());
-        if (friendRequestRepository.save(request).isPresent()) {
-            throw new RepositoryException("Could not save friend request.");
-        }
-        notifyObservers();
-    }
-
-    /**
-     * Records the recipient's response to a pending friend request.
-     * @param recipientId user ID of the recipient answering the request
-     * @param requestId ID of the request to answer
-     * @param response either APPROVED or REJECTED
-     * @throws IllegalArgumentException if the response is neither approved nor rejected
-     * @throws ServiceException if the request is missing, belongs to another recipient, or is no longer pending
-     * @throws RepositoryException if the request cannot be read or the response cannot be saved
-     */
-    public void answerFriendRequest(long recipientId, long requestId, FriendRequestStatus response) {
-        if (response != FriendRequestStatus.APPROVED && response != FriendRequestStatus.REJECTED) {
-            throw new IllegalArgumentException("The response must be APPROVED or REJECTED.");
-        }
-
-        FriendRequest request = friendRequestRepository.findOne(requestId)
-                .orElseThrow(() -> new ServiceException("Friend request not found."));
-
-        if (request.getTo() != recipientId) {
-            throw new ServiceException("Only the recipient can answer this request.");
-        }
-        if (request.getStatus() != FriendRequestStatus.PENDING
-                || !friendRequestRepository.respond(requestId, recipientId, response)) {
-            throw new ServiceException("This request is no longer pending.");
-        }
-
-        notifyObservers();
-    }
 }

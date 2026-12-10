@@ -37,11 +37,13 @@ public final class UserFormController {
 
             if (user == null) {
                 service.addUser(firstName, lastName);
-            } else {
+            }
+            else {
                 service.updateUser(user.getId(), firstName, lastName);
             }
             onCancel();
-        } catch (ValidationException | RepositoryException | ServiceException
+        }
+        catch (ValidationException | RepositoryException | ServiceException
                  | IllegalArgumentException e) {
             MessageAlert.error(firstNameField.getScene().getWindow(),
                     "Could not save the user", e.getMessage());

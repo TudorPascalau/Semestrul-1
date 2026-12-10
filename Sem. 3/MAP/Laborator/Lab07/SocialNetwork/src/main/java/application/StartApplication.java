@@ -9,6 +9,7 @@ import javafx.stage.Stage;
 import repository.RepositoryException;
 import repository.factory.RepositoryFactory;
 import service.CommunityAnalyzer;
+import service.FriendRequestService;
 import service.ServiceException;
 import service.SocialNetworkService;
 import ui.MainController;
@@ -42,12 +43,16 @@ public class StartApplication extends Application {
                 }
             });
 
+            var userRepository = factory.createUserRepository(userValidator);
             var friendshipRepository = factory.createFriendshipRepository(new FriendshipValidator());
+            var friendRequestRepository = factory.createFriendRequestRepository(friendshipRepository);
+
+            var friendRequestService = new FriendRequestService(
+                    userRepository, friendRequestRepository, friendshipRepository);
+
             var service = new SocialNetworkService(
-                    factory.createUserRepository(userValidator),
-                    friendshipRepository,
-                    new CommunityAnalyzer(),
-                    factory.createFriendRequestRepository(friendshipRepository));
+                    userRepository, friendshipRepository,
+                    new CommunityAnalyzer(), friendRequestRepository);
 
             int pageSize = service.supportsPaging() ? ConfigLoader.readPageSize(properties) : 0;
 
@@ -55,9 +60,12 @@ public class StartApplication extends Application {
             stage.setScene(new Scene(loader.load()));
 
             MainController controller = loader.getController();
-            controller.setService(service, pageSize);
+            controller.setService(service, friendRequestService, pageSize);
 
-            stage.setOnHidden(event -> service.removeObserver(controller));
+            stage.setOnHidden(event -> {
+                service.removeObserver(controller);
+                friendRequestService.removeObserver(controller);
+            });
             stage.setTitle("Social Network");
             stage.show();
         }

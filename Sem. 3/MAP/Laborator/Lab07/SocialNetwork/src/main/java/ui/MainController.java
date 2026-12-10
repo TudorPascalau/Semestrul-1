@@ -13,6 +13,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import repository.RepositoryException;
+import service.FriendRequestService;
 import service.ServiceException;
 import service.SocialNetworkService;
 import util.observer.Observer;
@@ -54,6 +55,7 @@ public final class MainController implements Observer {
     @FXML private TextField recipientId;
 
     private SocialNetworkService service;
+    private FriendRequestService requestService;
     private int pageSize;
     private int usersPage;
     private int friendsPage;
@@ -128,11 +130,13 @@ public final class MainController implements Observer {
      * @param service service that supplies data and publishes network changes
      * @param pageSize number of entries per user or friend page
      */
-    public void setService(SocialNetworkService service, int pageSize) {
+    public void setService(SocialNetworkService service, FriendRequestService requestService, int pageSize) {
         this.service = service;
         this.pageSize = pageSize;
+        this.requestService = requestService;
         loadUsers(usersPage);
         service.addObserver(this);
+        requestService.addObserver(this);
     }
 
     /**
@@ -166,7 +170,8 @@ public final class MainController implements Observer {
             usersPageLabel.setText("Page " + (usersPage + 1) + " of " + totalPages);
             previousUsers.setDisable(usersPage == 0);
             nextUsers.setDisable(usersPage + 1 >= totalPages);
-        } else {
+        }
+        else {
             usersPage = 0;
             users = service.getSortedUsers(Comparator.comparing(User::getId));
             usersPageLabel.setText("All users");
@@ -222,7 +227,7 @@ public final class MainController implements Observer {
 
         loadFriends(current, friendsPage);
         requestsList.getSelectionModel().clearSelection();
-        requestsList.getItems().setAll(service.getReceivedRequests(current.getId()));
+        requestsList.getItems().setAll(requestService.getReceivedRequests(current.getId()));
     }
 
     /** Loads the selected user's friends.
@@ -340,14 +345,15 @@ public final class MainController implements Observer {
             long toId;
             try {
                 toId = Long.parseLong(recipientId.getText().trim());
-            } catch (NumberFormatException e) {
+            }
+            catch (NumberFormatException e) {
                 throw new IllegalArgumentException("Enter a numeric recipient ID.");
             }
             if (toId <= 0) {
                 throw new IllegalArgumentException("The recipient ID must be positive.");
             }
 
-            service.sendFriendRequest(requireCurrentUser().getId(), toId);
+            requestService.sendFriendRequest(requireCurrentUser().getId(), toId);
             recipientId.clear();
         });
     }
@@ -369,24 +375,26 @@ public final class MainController implements Observer {
         User current = usersTable.getSelectionModel().getSelectedItem();
         FriendRequest request = requestsList.getSelectionModel().getSelectedItem();
         if (current != null && request != null) {
-            runAction(() -> service.answerFriendRequest(current.getId(), request.getId(), status));
+            runAction(() -> requestService.answerFriendRequest(current.getId(), request.getId(), status));
         }
     }
 
     /** Loads the shared add/edit form in a separate modal window. */
     private void openUserForm(User user) {
         try {
-            FXMLLoader loader = new FXMLLoader(
-                    MainController.class.getResource("/ui/user-form.fxml"));
+            FXMLLoader loader = new FXMLLoader(MainController.class.getResource("/ui/user-form.fxml"));
             Stage form = new Stage();
+
             form.initOwner(window());
             form.initModality(Modality.WINDOW_MODAL);
             form.setScene(new Scene(loader.load()));
             form.setTitle(user == null ? "Add user" : "Edit user");
+
             UserFormController controller = loader.getController();
             controller.setService(service, user);
             form.showAndWait();
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             MessageAlert.error(window(), "Could not open the user form", e.getMessage());
         }
     }
@@ -410,8 +418,7 @@ public final class MainController implements Observer {
         try {
             action.run();
         }
-        catch (ValidationException | RepositoryException | ServiceException
-                 | IllegalArgumentException e) {
+        catch (ValidationException | RepositoryException | ServiceException | IllegalArgumentException e) {
             MessageAlert.error(window(), "Operation failed", e.getMessage());
         }
     }

@@ -122,11 +122,13 @@ public final class LocalFriendRequestRepository implements FriendRequestReposito
             if (update(answered).isPresent()) {
                 throw new RepositoryException("The friend request disappeared while recording the response.");
             }
-        } catch (RepositoryException failure) {
+        }
+        catch (RepositoryException failure) {
             if (created) {
                 try {
                     friendships.delete(friendship.getId());
-                } catch (RepositoryException recoveryError) {
+                }
+                catch (RepositoryException recoveryError) {
                     failure.addSuppressed(recoveryError);
                     throw new RepositoryException("Approval failed and the new friendship could not be removed.",
                             failure);
