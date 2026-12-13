@@ -7,10 +7,8 @@ import repository.RepositoryException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.time.YearMonth;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -121,8 +119,8 @@ public final class ReportService {
                     user.getLastName(),
                     graph.getNeighbors(user.getId()).size()))
                 .sorted(Comparator.comparingLong(UserStat::friendCount).reversed()
-                    .thenComparing(UserStat::firstName, String.CASE_INSENSITIVE_ORDER)
                     .thenComparing(UserStat::lastName, String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(UserStat::firstName, String.CASE_INSENSITIVE_ORDER)
                     .thenComparing(UserStat::userId))
                 .limit(limit)
                 .collect(Collectors.toList());
@@ -138,6 +136,14 @@ public final class ReportService {
     public record FriendSuggestion(
             long userId, String firstName, String lastName, long mutualFriendCount) {}
 
+    /**
+     * Finds friends of friends, ordered by mutual friend count descending.
+     * Ties are ordered by last name, first name and user ID.
+     * @param userId ID of the authenticated user
+     * @return the suggestions, or an empty list if no candidates are found
+     * @throws IllegalArgumentException if the user or a friendship participant is absent
+     * @throws RepositoryException if the users or friendships cannot be read
+     */
     public List<FriendSuggestion> getFriendSuggestions(long userId) {
         List<User> users = stream(userRepository.findAll()).toList();
         FriendshipGraph graph = new FriendshipGraph(users, friendshipRepository.findAll());
@@ -161,5 +167,56 @@ public final class ReportService {
                 .thenComparing(FriendSuggestion::firstName, String.CASE_INSENSITIVE_ORDER)
                 .thenComparingLong(FriendSuggestion::userId))
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Counts the current user's requests with a given status.
+     * @param status current request status
+     * @param count number of sent and received requests with that status
+     */
+    public record RequestStatusCount(FriendRequestStatus status, long count) {}
+
+    /**
+     * Counts the current user's friendships created in a given month.
+     * @param month year and month when the friendships were created
+     * @param count number of friendships created in that month
+     */
+    public record MonthlyFriendshipCount(YearMonth month, long count) {}
+
+    /**
+     * Contains the data displayed in the statistics report.
+     * @param requestsByStatus counts for all request statuses
+     * @param friendshipsByMonth counts for months with at least one new friendship
+     */
+    public record Statistics(
+            List<RequestStatusCount> requestsByStatus,
+            List<MonthlyFriendshipCount> friendshipsByMonth) {}
+
+    /**
+     * Calculates request and friendship statistics for the authenticated user.
+     * @param userId ID of the authenticated user
+     * @return request counts by status and chronological friendship counts by month
+     * @throws RepositoryException if requests or friendships cannot be read
+     */
+    public Statistics getStatistics(long userId) {
+        Map<FriendRequestStatus, Long> requestCounts = stream(friendRequestRepository.findAll())
+                .filter(request -> request.getFrom() == userId || request.getTo() == userId)
+                .collect(Collectors.groupingBy(FriendRequest::getStatus, Collectors.counting()));
+
+        List<RequestStatusCount> requestByStatus = Arrays.stream(FriendRequestStatus.values())
+                .map(status -> new RequestStatusCount(status, requestCounts.getOrDefault(status,0L)))
+                .toList();
+
+        Map<YearMonth, Long> friendShipCounts = stream(friendshipRepository.findAll())
+                .filter(friendship -> friendship.getFirstUserId() == userId
+                        || friendship.getSecondUserId() == userId)
+                .collect(Collectors.groupingBy(friendship -> YearMonth.from(friendship.getFriendsSince()), Collectors.counting()));
+
+        List<MonthlyFriendshipCount> friendshipsByMonth = friendShipCounts.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(entry -> new MonthlyFriendshipCount(entry.getKey(), entry.getValue()))
+                .toList();
+
+        return new Statistics(requestByStatus, friendshipsByMonth);
     }
 }

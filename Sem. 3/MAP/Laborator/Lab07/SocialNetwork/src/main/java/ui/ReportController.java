@@ -3,6 +3,9 @@ package ui;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
+import javafx.scene.chart.BarChart;
+import javafx.scene.chart.PieChart;
+import javafx.scene.chart.XYChart;
 import javafx.scene.control.*;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -29,6 +32,9 @@ public final class ReportController {
     @FXML private ListView<String> topUsersList;
 
     @FXML private ListView<String> friendSuggestionList;
+
+    @FXML private PieChart requestStatusChart;
+    @FXML private BarChart<String, Number> monthlyFriendshipsChart;
 
     private ReportService reportService;
     private long userId;
@@ -145,6 +151,7 @@ public final class ReportController {
         }
     }
 
+    /** Generates friendship suggestions for the selected user */
     @FXML
     private void onGenerateFriendSuggestions() {
         Window owner = friendSuggestionList.getScene().getWindow();
@@ -165,6 +172,46 @@ public final class ReportController {
         }
         catch (RepositoryException | IllegalArgumentException e) {
             MessageAlert.error(owner, "Could not generate the ranking", e.getMessage());
+        }
+    }
+
+    /** Generates and displays statistics for the authenticated user. */
+    @FXML
+    private void onGenerateStatistics() {
+        Window owner = historyList.getScene().getWindow();
+        requestStatusChart.getData().clear();
+        monthlyFriendshipsChart.getData().clear();
+
+        try {
+            ReportService.Statistics statistics = reportService.getStatistics(userId);
+
+            boolean hasRequests = statistics.requestsByStatus().stream().anyMatch(row -> row.count() > 0);
+
+            if (!hasRequests && statistics.friendshipsByMonth().isEmpty()) {
+                MessageAlert.info(owner, "Statistics",
+                        "There are no friend requests or friendships to display.");
+                return;
+            }
+
+            if (hasRequests) {
+                requestStatusChart.getData().setAll(statistics.requestsByStatus().stream()
+                        .map(row -> new PieChart.Data(
+                                "%s (%d)".formatted(row.status(), row.count()), row.count()))
+                        .collect(Collectors.toList()));
+            }
+
+            if (!statistics.friendshipsByMonth().isEmpty()) {
+                XYChart.Series<String, Number> series = new XYChart.Series<>();
+                series.getData().setAll(statistics.friendshipsByMonth().stream()
+                        .map(row -> new XYChart.Data<String, Number>(
+                                row.month().toString(), row.count()))
+                        .collect(Collectors.toList()));
+
+                monthlyFriendshipsChart.getData().add(series);
+            }
+        }
+        catch (RepositoryException e) {
+            MessageAlert.error(owner, "Could not generate the statistics", e.getMessage());
         }
     }
 }

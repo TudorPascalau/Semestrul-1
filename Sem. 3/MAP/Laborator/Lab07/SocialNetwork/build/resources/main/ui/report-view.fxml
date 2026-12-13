@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.chart.BarChart?>
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.chart.PieChart?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-
 <VBox xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="ui.ReportController"
@@ -45,6 +48,30 @@
                 <ListView fx:id="friendSuggestionList" VBox.vgrow="ALWAYS"/>
             </VBox>
         </Tab>
-    </TabPane>
 
+        <Tab text="Statistics">
+            <VBox spacing="10" styleClass="content-pane">
+                <Button text="Generate" onAction="#onGenerateStatistics"
+                        styleClass="primary"/>
+
+                <HBox spacing="10" VBox.vgrow="ALWAYS">
+                    <PieChart fx:id="requestStatusChart"
+                              title="Requests by status" labelsVisible="false"
+                              animated="false" prefWidth="250" HBox.hgrow="ALWAYS"/>
+
+                    <BarChart fx:id="monthlyFriendshipsChart"
+                              title="New friendships by month" legendVisible="false"
+                              animated="false" prefWidth="350" HBox.hgrow="ALWAYS">
+                        <xAxis>
+                            <CategoryAxis label="Month"/>
+                        </xAxis>
+                        <yAxis>
+                            <NumberAxis label="New friendships" minorTickVisible="false"/>
+                        </yAxis>
+                    </BarChart>
+                </HBox>
+            </VBox>
+        </Tab>
+
+    </TabPane>
 </VBox>
