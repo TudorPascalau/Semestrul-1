@@ -28,6 +28,8 @@ public final class ReportController {
     @FXML private Spinner<Integer> topLimit;
     @FXML private ListView<String> topUsersList;
 
+    @FXML private ListView<String> friendSuggestionList;
+
     private ReportService reportService;
     private long userId;
 
@@ -139,6 +141,29 @@ public final class ReportController {
                     .collect(Collectors.toList()));
         }
         catch (RepositoryException e) {
+            MessageAlert.error(owner, "Could not generate the ranking", e.getMessage());
+        }
+    }
+
+    @FXML
+    private void onGenerateFriendSuggestions() {
+        Window owner = friendSuggestionList.getScene().getWindow();
+        friendSuggestionList.getItems().clear();
+
+        try {
+            List<ReportService.FriendSuggestion> suggestions = reportService.getFriendSuggestions(userId);
+
+            if(suggestions.isEmpty()) {
+                MessageAlert.info(owner, "Friend suggestions", "There are no friends to display.");
+                return;
+            }
+
+            friendSuggestionList.getItems().setAll(suggestions.stream()
+                .map(row -> "%s %s (%d) | Mutual friends(#%d)".formatted(
+                        row.firstName(), row.lastName(), row.userId(), row.mutualFriendCount()))
+                .collect(Collectors.toList()));
+        }
+        catch (RepositoryException | IllegalArgumentException e) {
             MessageAlert.error(owner, "Could not generate the ranking", e.getMessage());
         }
     }

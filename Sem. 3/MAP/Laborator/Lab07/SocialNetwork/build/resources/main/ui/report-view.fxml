@@ -37,6 +37,14 @@
                 <ListView fx:id="topUsersList" VBox.vgrow="ALWAYS"/>
             </VBox>
         </Tab>
+
+        <Tab text="Friend suggestions">
+            <VBox spacing="10" styleClass="content-pane">
+                <Button text="Generate" onAction="#onGenerateFriendSuggestions"
+                    styleClass="primary"/>
+                <ListView fx:id="friendSuggestionList" VBox.vgrow="ALWAYS"/>
+            </VBox>
+        </Tab>
     </TabPane>
 
 </VBox>

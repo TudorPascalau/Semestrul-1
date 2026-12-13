@@ -9,6 +9,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -123,6 +125,41 @@ public final class ReportService {
                     .thenComparing(UserStat::lastName, String.CASE_INSENSITIVE_ORDER)
                     .thenComparing(UserStat::userId))
                 .limit(limit)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Represents a suggested friend and the number of mutual friends.
+     * @param userId ID of the suggested user
+     * @param firstName given name of the suggested user
+     * @param lastName family name of the suggested user
+     * @param mutualFriendCount number of friends shared with the current user
+     */
+    public record FriendSuggestion(
+            long userId, String firstName, String lastName, long mutualFriendCount) {}
+
+    public List<FriendSuggestion> getFriendSuggestions(long userId) {
+        List<User> users = stream(userRepository.findAll()).toList();
+        FriendshipGraph graph = new FriendshipGraph(users, friendshipRepository.findAll());
+        Set<Long> friends = graph.getNeighbors(userId);
+
+        Map<Long, Long> mutualCounts = friends.stream()
+                .flatMap(friendId -> graph.getNeighbors(friendId).stream())
+                .filter(candidateId -> candidateId != userId && !friends.contains(candidateId))
+                .collect(Collectors.groupingBy(candidateId -> candidateId, Collectors.counting()));
+
+        return users.stream()
+                .filter(user -> mutualCounts.containsKey(user.getId()))
+                .map(user -> new FriendSuggestion(
+                        user.getId(),
+                        user.getFirstName(),
+                        user.getLastName(),
+                        mutualCounts.get(user.getId())
+                ))
+                .sorted(Comparator.comparingLong(FriendSuggestion::mutualFriendCount).reversed()
+                .thenComparing(FriendSuggestion::lastName, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(FriendSuggestion::firstName, String.CASE_INSENSITIVE_ORDER)
+                .thenComparingLong(FriendSuggestion::userId))
                 .collect(Collectors.toList());
     }
 }
