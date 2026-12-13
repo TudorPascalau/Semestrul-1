@@ -1,8 +1,6 @@
 package  service;
 
-import domain.FriendRequestStatus;
-import domain.Friendship;
-import domain.FriendshipId;
+import domain.*;
 import repository.FriendRequestRepository;
 import repository.Repository;
 import repository.RepositoryException;
@@ -19,14 +17,15 @@ import static util.StreamHelper.stream;
 public final class ReportService {
     private final Repository<FriendshipId, Friendship> friendshipRepository;
     private final FriendRequestRepository friendRequestRepository;
-
+    private final Repository<Long, User> userRepository;
     /**
      * Creates a report service.
      * @param friendshipRepository repository containing friendships
      * @param friendRequestRepository repository containing friend requests
      */
-    public ReportService(Repository<FriendshipId, Friendship> friendshipRepository,
+    public ReportService(Repository<Long, User> userRepository, Repository<FriendshipId, Friendship> friendshipRepository,
                          FriendRequestRepository friendRequestRepository) {
+        this.userRepository = userRepository;
         this.friendshipRepository = friendshipRepository;
         this.friendRequestRepository = friendRequestRepository;
     }
@@ -86,6 +85,44 @@ public final class ReportService {
                     return !day.isBefore(from) && !day.isAfter(to);
                 })
                 .sorted(Comparator.comparing(HistoryEntry::date))
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Represents a user and their friend count in the ranking.
+     * @param userId user ID
+     * @param firstName given name
+     * @param lastName family name
+     * @param friendCount number of friends
+     */
+    public record UserStat(long userId, String firstName, String lastName, long friendCount) {}
+
+    /**
+     * Returns the users with the most friends.
+     * @param limit maximum number of users to return
+     * @return the ranking ordered by friend count descending, then by name and ID
+     * @throws IllegalArgumentException if the limit is less than one
+     * @throws RepositoryException if the users or friendships cannot be read
+     */
+    public List<UserStat> getTopUsers(int limit) {
+
+        if(limit < 1) {
+            throw new IllegalArgumentException("Limit must be greater than 0.");
+        }
+
+        List<User> users = stream(userRepository.findAll()).toList();
+        FriendshipGraph graph = new FriendshipGraph(users, friendshipRepository.findAll());
+
+        return users.stream().map(user -> new UserStat(
+                    user.getId(),
+                    user.getFirstName(),
+                    user.getLastName(),
+                    graph.getNeighbors(user.getId()).size()))
+                .sorted(Comparator.comparingLong(UserStat::friendCount).reversed()
+                    .thenComparing(UserStat::firstName, String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(UserStat::lastName, String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(UserStat::userId))
+                .limit(limit)
                 .collect(Collectors.toList());
     }
 }

@@ -10,16 +10,33 @@
       styleClass="content-pane"
       prefWidth="650" prefHeight="400" spacing="10">
 
-    <Label text="Activity history" styleClass="section-title"/>
+    <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+        <Tab text="Activity history">
+            <VBox spacing="10" styleClass="content-pane">
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Label text="From"/>
+                    <DatePicker fx:id="fromDate" editable="false" prefWidth="130"/>
+                    <Label text="To" labelFor="$toDate"/>
+                    <Label text="To"/>
+                    <DatePicker fx:id="toDate" editable="false" prefWidth="130"/>
+                    <Button text="Generate" onAction="#onGenerate" styleClass="primary"/>
+                </HBox>
 
-    <HBox spacing="8" alignment="CENTER_LEFT">
-        <Label text="From"/>
-        <DatePicker fx:id="fromDate" editable="false" prefWidth="130"/>
-        <Label text="To" labelFor="$toDate"/>
-        <Label text="To"/>
-        <DatePicker fx:id="toDate" editable="false" prefWidth="130"/>
-        <Button text="Generate" onAction="#onGenerate" styleClass="primary"/>
-    </HBox>
+                <ListView fx:id="historyList" VBox.vgrow="ALWAYS"/>
+            </VBox>
+        </Tab>
 
-    <ListView fx:id="historyList" VBox.vgrow="ALWAYS"/>
+        <Tab text="Top users">
+            <VBox spacing="10" styleClass="content-pane">
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Label text="Number of users"/>
+                    <Spinner fx:id="topLimit" prefWidth="90"/>
+                    <Button text="Generate" onAction="#onGenerateTopUsers"
+                            styleClass="primary"/>
+                </HBox>
+                <ListView fx:id="topUsersList" VBox.vgrow="ALWAYS"/>
+            </VBox>
+        </Tab>
+    </TabPane>
+
 </VBox>

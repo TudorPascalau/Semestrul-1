@@ -48,7 +48,7 @@ public class StartApplication extends Application {
 
             var authenticationService = new AuthenticationService(userRepository);
 
-            var reportService = new ReportService(friendshipRepository, friendRequestRepository);
+            var reportService = new ReportService(userRepository, friendshipRepository, friendRequestRepository);
 
             var service = new SocialNetworkService(
                     userRepository, friendshipRepository,

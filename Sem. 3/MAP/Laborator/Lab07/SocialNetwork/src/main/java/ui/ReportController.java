@@ -3,9 +3,7 @@ package ui;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
-import javafx.scene.control.DatePicker;
-import javafx.scene.control.ListCell;
-import javafx.scene.control.ListView;
+import javafx.scene.control.*;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import repository.RepositoryException;
@@ -16,6 +14,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** Displays the activity history of the authenticated user. */
 public final class ReportController {
@@ -25,6 +24,9 @@ public final class ReportController {
     @FXML private DatePicker fromDate;
     @FXML private DatePicker toDate;
     @FXML private ListView<HistoryEntry> historyList;
+
+    @FXML private Spinner<Integer> topLimit;
+    @FXML private ListView<String> topUsersList;
 
     private ReportService reportService;
     private long userId;
@@ -63,6 +65,12 @@ public final class ReportController {
                 setText(empty || entry == null ? null : formatEntry(entry));
             }
         });
+
+        toDate.setValue(LocalDate.now());
+        fromDate.setValue(LocalDate.now());
+
+        topLimit.setValueFactory(
+                new SpinnerValueFactory.IntegerSpinnerValueFactory(1, Integer.MAX_VALUE, 10));
     }
 
     /** Validates the selected dates and generates the report. */
@@ -110,5 +118,28 @@ public final class ReportController {
         String status = entry.status() == null ? "" : " (" + entry.status() + ")";
         return entry.date().format(DATE_FORMAT) + " | "
                 + activity + entry.otherUserId() + status;
+    }
+
+    /** Generates the ranking for the selected number of users. */
+    @FXML
+    private void onGenerateTopUsers() {
+        Window owner = topUsersList.getScene().getWindow();
+        topUsersList.getItems().clear();
+
+        try {
+            List<ReportService.UserStat> ranking = reportService.getTopUsers(topLimit.getValue());
+            if (ranking.isEmpty()) {
+                MessageAlert.info(owner, "Top users", "There are no users to display.");
+                return;
+            }
+
+            topUsersList.getItems().setAll(ranking.stream()
+                    .map(row -> "%s %s (#%d) | Friends: %d".formatted(
+                            row.firstName(), row.lastName(), row.userId(), row.friendCount()))
+                    .collect(Collectors.toList()));
+        }
+        catch (RepositoryException e) {
+            MessageAlert.error(owner, "Could not generate the ranking", e.getMessage());
+        }
     }
 }
