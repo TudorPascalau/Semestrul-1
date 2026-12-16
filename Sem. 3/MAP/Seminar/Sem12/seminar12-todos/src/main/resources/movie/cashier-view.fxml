@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="movie.controller.CashierController"
+            stylesheets="@style.css"
+            prefWidth="720" prefHeight="420">
+    <padding><Insets top="20" right="20" bottom="20" left="20"/></padding>
+    <top>
+        <VBox spacing="8">
+            <padding><Insets bottom="16"/></padding>
+            <Label text="Ticket sales" styleClass="title"/>
+            <!-- filled by update(...) when a screening is sold out -->
+            <Label fx:id="notificationLabel" styleClass="notification"/>
+        </VBox>
+    </top>
+    <center>
+        <TableView fx:id="screeningTable">
+            <placeholder><Label text="No upcoming screenings"/></placeholder>
+            <columns>
+                <TableColumn sortable="false" fx:id="movieColumn" text="MOVIE" prefWidth="200"/>
+                <TableColumn sortable="false" fx:id="dateColumn" text="DATE" prefWidth="140"/>
+                <TableColumn sortable="false" fx:id="hallColumn" text="HALL" prefWidth="80"/>
+                <TableColumn sortable="false" fx:id="priceColumn" text="PRICE" prefWidth="80"/>
+                <TableColumn sortable="false" fx:id="seatsColumn" text="FREE SEATS" prefWidth="100"/>
+            </columns>
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+            </columnResizePolicy>
+        </TableView>
+    </center>
+    <bottom>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <padding><Insets top="16"/></padding>
+            <Label text="Tickets" styleClass="muted"/>
+            <Spinner fx:id="ticketsSpinner" prefWidth="80"/>
+            <Button fx:id="sellButton" text="Sell" styleClass="primary" onAction="#onSell"/>
+        </HBox>
+    </bottom>
+</BorderPane>

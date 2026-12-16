@@ -1,0 +1,26 @@
+impartire aplicatie - cunostinte / prieteni
+se stie venit pt household
+se stiu cheltuieli -> cand apare o cheltuiala se alege cine face parte
+fiecare household are un admin
+date in db
+nu vor fi multi utilizatori pe acelasi household
+
+functionalitati:
+	adaugare membrii
+	adaugare venit
+	adaugare cheltuiala
+	bifare platire cheltuiala
+
+tipuri user:
+	admin casa
+	basic 
+	
+ecrane:
+	mana mana cu functionalitati
+	
+persistenta:
+	db
+	
+performanta:
+	in mare parte operatii crud, nu au cost mare
+	

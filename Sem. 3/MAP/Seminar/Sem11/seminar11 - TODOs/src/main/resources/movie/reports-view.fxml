@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="movie.controller.ReportsController"
+            stylesheets="@style.css"
+            prefWidth="820" prefHeight="520">
+    <padding><Insets top="20" right="20" bottom="20" left="20"/></padding>
+    <top>
+        <VBox spacing="4">
+            <padding><Insets bottom="12"/></padding>
+            <Label text="Reports" styleClass="title"/>
+            <Label text="Refreshed automatically after each sale or movie change" styleClass="muted"/>
+        </VBox>
+    </top>
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE">
+            <!-- R1: the screenings in a period -->
+            <Tab text="Period">
+                <VBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="From" styleClass="muted"/>
+                        <DatePicker fx:id="fromPicker" prefWidth="140"/>
+                        <Label text="To" styleClass="muted"/>
+                        <DatePicker fx:id="toPicker" prefWidth="140"/>
+                    </HBox>
+                    <TableView fx:id="periodTable" VBox.vgrow="ALWAYS">
+                        <placeholder><Label text="No screenings in this period"/></placeholder>
+                        <columns>
+                            <TableColumn sortable="false" fx:id="periodMovieColumn" text="MOVIE"/>
+                            <TableColumn sortable="false" fx:id="periodDateColumn" text="DATE"/>
+                            <TableColumn sortable="false" fx:id="periodHallColumn" text="HALL"/>
+                            <TableColumn sortable="false" fx:id="periodSoldColumn" text="SOLD"/>
+                        </columns>
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                    </TableView>
+                </VBox>
+            </Tab>
+            <!-- R2: top N movies by tickets sold -->
+            <Tab text="Top movies">
+                <VBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="Top" styleClass="muted"/>
+                        <Spinner fx:id="topSpinner" prefWidth="80"/>
+                    </HBox>
+                    <TableView fx:id="topTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn sortable="false" fx:id="topMovieColumn" text="MOVIE"/>
+                            <TableColumn sortable="false" fx:id="topTicketsColumn" text="TICKETS"/>
+                        </columns>
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                    </TableView>
+                </VBox>
+            </Tab>
+            <!-- R3: income by director -->
+            <Tab text="Directors">
+                <VBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <TableView fx:id="directorTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn sortable="false" fx:id="directorColumn" text="DIRECTOR"/>
+                            <TableColumn sortable="false" fx:id="incomeColumn" text="INCOME (RON)"/>
+                        </columns>
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                    </TableView>
+                </VBox>
+            </Tab>
+            <!-- R4: statistics -->
+            <Tab text="Statistics">
+                <HBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <PieChart fx:id="hallChart" title="Tickets sold by hall" animated="false" HBox.hgrow="ALWAYS"/>
+                    <BarChart fx:id="monthChart" title="Screenings per month" animated="false"
+                              legendVisible="false" HBox.hgrow="ALWAYS">
+                        <xAxis><CategoryAxis label="Month"/></xAxis>
+                        <yAxis><NumberAxis label="Screenings" minorTickVisible="false"/></yAxis>
+                    </BarChart>
+                </HBox>
+            </Tab>
+        </TabPane>
+    </center>
+</BorderPane>
