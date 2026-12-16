@@ -1,4 +1,4 @@
-USE LaboratorGestiuneJocuri;
+USE LaboratorGestiuneJocuriCRUD;
 GO
 
 -- 1. Users: IDs 1-10.

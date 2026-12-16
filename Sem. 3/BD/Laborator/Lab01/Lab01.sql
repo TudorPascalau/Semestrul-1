@@ -1,4 +1,4 @@
- USE LaboratorGestiuneJocuri;
+USE LaboratorGestiuneJocuriCRUD;
 GO
 
 CREATE TABLE Users

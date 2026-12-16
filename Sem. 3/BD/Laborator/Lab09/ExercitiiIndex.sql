@@ -19,5 +19,7 @@ SELECT game_id, price FROM Games
 WHERE price = 59.99;
 
 DROP INDEX IX_Games_Price ON Games;
+DROP INDEX IX_Games_title_ReleaseDate ON Games;
+DROP INDEX IX_Games_Title ON Games;
 
 
