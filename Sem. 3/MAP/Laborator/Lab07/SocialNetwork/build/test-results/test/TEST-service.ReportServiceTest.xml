@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="service.ReportServiceTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-16T07:55:16.467Z" hostname="LAPTOPTUDORPAS" time="0.168">
+  <properties/>
+  <testcase name="statisticsCountRequestsByStatusAndFriendshipsByMonth()" classname="service.ReportServiceTest" time="0.109"/>
+  <testcase name="topUsersSortsByFriendCountThenNameAndAppliesLimit()" classname="service.ReportServiceTest" time="0.019"/>
+  <testcase name="historyFiltersByUserAndDateAndSortsChronologically()" classname="service.ReportServiceTest" time="0.013"/>
+  <testcase name="suggestionsExcludeExistingFriendsAndSortByMutualFriends()" classname="service.ReportServiceTest" time="0.014"/>
+  <testcase name="historyRejectsReversedDates()" classname="service.ReportServiceTest" time="0.007"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
