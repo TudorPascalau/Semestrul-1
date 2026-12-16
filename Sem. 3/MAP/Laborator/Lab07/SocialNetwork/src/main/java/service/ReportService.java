@@ -20,6 +20,7 @@ public final class ReportService {
     private final Repository<Long, User> userRepository;
     /**
      * Creates a report service.
+     * @param userRepository repository containing users
      * @param friendshipRepository repository containing friendships
      * @param friendRequestRepository repository containing friend requests
      */

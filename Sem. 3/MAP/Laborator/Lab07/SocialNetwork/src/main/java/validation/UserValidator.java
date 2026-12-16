@@ -19,8 +19,8 @@ public class UserValidator implements Validator<User> {
         checkName(user.getLastName(), "Last name", errors);
 
         if (user.getUsername() == null
-                || !user.getUsername().matches("[a-z0-9_]{3,30}")) {
-            errors.append("Username must contain 3 to 30 letters, digits or underscores. ");
+                || !user.getUsername().matches("[a-z0-9.]{3,30}")) {
+            errors.append("Username must contain 3 to 30 letters, digits or periods. ");
         }
 
         if (!errors.isEmpty()) throw new ValidationException(errors.toString().trim());
